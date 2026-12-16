@@ -96,6 +96,12 @@ vtok init --dry-run      # show what would be written
 vtok init --force        # overwrite a differing plugin
 ```
 
+The plugin rewrites only command families vtok has a filter for, and leaves
+everything else as typed. It does not inspect OpenCode's permission rules: a
+rewrite changes the command string those rules match against. If you rely on
+rules that target these commands, add matching rules for the `vtok` form, or
+set `VTOK_DISABLED=1` to switch rewriting off.
+
 ## Filters
 
 | Family | Commands |
