@@ -1,0 +1,7 @@
+RM docs/guide.md -> docs/manual.md
+ M src/main.v
+M  src/parser.v
+ D src/util.v
+A  staged.txt
+?? newdir/
+?? untracked.txt

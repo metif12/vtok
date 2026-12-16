@@ -1,0 +1,21 @@
+Compiler output from the default V compiler:
+broken.v:4:7: error: unknown function: undefined_function
+    2 | 
+    3 | fn main() {
+    4 |     x := undefined_function(1)
+      |          ~~~~~~~~~~~~~~~~~~~~~
+    5 |     println(x)
+    6 | }
+broken.v:4:4: error: assignment mismatch: 1 variable but `undefined_function()` returns 0 values
+    2 | 
+    3 | fn main() {
+    4 |     x := undefined_function(1)
+      |       ~~
+    5 |     println(x)
+    6 | }
+broken.v:5:2: error: `println` can not print void expressions
+    3 | fn main() {
+    4 |     x := undefined_function(1)
+    5 |     println(x)
+      |     ~~~~~~~~~~
+    6 | }

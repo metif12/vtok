@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+      - name: Install V
+        uses: vlang/setup-v@v1.7
+        with:
+          stable: true
+      - name: Show V version
+        run: v version
+      - name: Build binaries
+        run: |
+          v -prod -os linux -o vtok-linux .
+          v -prod -os macos -o vtok-macos .
+          v -prod -os windows -o vtok-windows.exe .
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            vtok-linux
+            vtok-macos
+            vtok-windows.exe
+          generate_release_notes: true

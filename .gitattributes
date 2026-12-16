@@ -1,0 +1,2 @@
+# Keep line endings identical on every platform: the golden fixtures compare bytes.
+* text=auto eol=lf

@@ -1,0 +1,14 @@
+diff --git a/docs/guide.md b/docs/manual.md
+rename from docs/guide.md
+rename to docs/manual.md
+diff --git a/src/parser.v b/src/parser.v
+@@ -6,3 +6,7 @@ fn parse(s string) []string {
++
++fn trim(s string) string {
++	return s.trim_space()
++}
+diff --git a/staged.txt b/staged.txt
+new file mode 100644
+@@ -0,0 +1 @@
++staged content
+[vtok] 10 lines hidden; vtok bypass git diff for full output

@@ -1,0 +1,19 @@
+---- Testing... ----------------------------------------------------------------
+Compiler output from the default V compiler:
+broken_test.v:5:1: error: invalid expression: unexpected token `}`
+    3 | fn test_broken() {
+    4 |     assert 1 ==
+    5 | }
+      | ^
+FAIL     0.000 ms [project]/test_compile_err/broken_test.v
+>> compilation failed:
+Compiler output from the default V compiler:
+broken_test.v:5:1: error: invalid expression: unexpected token `}`
+    3 | fn test_broken() {
+    4 |     assert 1 ==
+    5 | }
+      | ^
+
+--------------------------------------------------------------------------------
+To reproduce just failure 1 run:    [v]/v.exe [project]/test_compile_err\broken_test.v
+Summary for all V _test.v files: 1 failed, 1 total. Elapsed time: 1086 ms, on 1 job. Comptime: 954 ms. Runtime: 0 ms.

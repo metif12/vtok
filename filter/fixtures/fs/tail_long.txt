@@ -1,0 +1,405 @@
+diff --git a/README.md b/README.md
+index 0546121..465e3e3 100644
+--- a/README.md
++++ b/README.md
+@@ -1,3 +1,5 @@
+ # Demo project
+ 
+ A scratch repository for fixtures.
++
++One more line.
+diff --git a/docs/manual.md b/docs/manual.md
+index cd0caa9..da7e127 100644
+--- a/docs/manual.md
++++ b/docs/manual.md
+@@ -1,3 +1,5 @@
+ # Guide
+ 
+ How to use it.
++
++More docs.
+diff --git a/src/main.v b/src/main.v
+index 8a67141..90e7d97 100644
+--- a/src/main.v
++++ b/src/main.v
+@@ -3,3 +3,369 @@ module main
+ fn main() {
+ 	println('hello, world')
+ }
++
++fn greet(name string) string {
++	return 'hi ' + name
++}
++
++// generated helpers
++fn helper_1(x int) int {
++	return x + 1
++}
++fn helper_2(x int) int {
++	return x + 2
++}
++fn helper_3(x int) int {
++	return x + 3
++}
++fn helper_4(x int) int {
++	return x + 4
++}
++fn helper_5(x int) int {
++	return x + 5
++}
++fn helper_6(x int) int {
++	return x + 6
++}
++fn helper_7(x int) int {
++	return x + 7
++}
++fn helper_8(x int) int {
++	return x + 8
++}
++fn helper_9(x int) int {
++	return x + 9
++}
++fn helper_10(x int) int {
++	return x + 10
++}
++fn helper_11(x int) int {
++	return x + 11
++}
++fn helper_12(x int) int {
++	return x + 12
++}
++fn helper_13(x int) int {
++	return x + 13
++}
++fn helper_14(x int) int {
++	return x + 14
++}
++fn helper_15(x int) int {
++	return x + 15
++}
++fn helper_16(x int) int {
++	return x + 16
++}
++fn helper_17(x int) int {
++	return x + 17
++}
++fn helper_18(x int) int {
++	return x + 18
++}
++fn helper_19(x int) int {
++	return x + 19
++}
++fn helper_20(x int) int {
++	return x + 20
++}
++fn helper_21(x int) int {
++	return x + 21
++}
++fn helper_22(x int) int {
++	return x + 22
++}
++fn helper_23(x int) int {
++	return x + 23
++}
++fn helper_24(x int) int {
++	return x + 24
++}
++fn helper_25(x int) int {
++	return x + 25
++}
++fn helper_26(x int) int {
++	return x + 26
++}
++fn helper_27(x int) int {
++	return x + 27
++}
++fn helper_28(x int) int {
++	return x + 28
++}
++fn helper_29(x int) int {
++	return x + 29
++}
++fn helper_30(x int) int {
++	return x + 30
++}
++fn helper_31(x int) int {
++	return x + 31
++}
++fn helper_32(x int) int {
++	return x + 32
++}
++fn helper_33(x int) int {
++	return x + 33
++}
++fn helper_34(x int) int {
++	return x + 34
++}
++fn helper_35(x int) int {
++	return x + 35
++}
++fn helper_36(x int) int {
++	return x + 36
++}
++fn helper_37(x int) int {
++	return x + 37
++}
++fn helper_38(x int) int {
++	return x + 38
++}
++fn helper_39(x int) int {
++	return x + 39
++}
++fn helper_40(x int) int {
++	return x + 40
++}
++fn helper_41(x int) int {
++	return x + 41
++}
++fn helper_42(x int) int {
++	return x + 42
++}
++fn helper_43(x int) int {
++	return x + 43
++}
++fn helper_44(x int) int {
++	return x + 44
++}
++fn helper_45(x int) int {
++	return x + 45
++}
++fn helper_46(x int) int {
++	return x + 46
++}
++fn helper_47(x int) int {
++	return x + 47
++}
++fn helper_48(x int) int {
++	return x + 48
++}
++fn helper_49(x int) int {
++	return x + 49
++}
++fn helper_50(x int) int {
++	return x + 50
++}
++fn helper_51(x int) int {
++	return x + 51
++}
++fn helper_52(x int) int {
++	return x + 52
++}
++fn helper_53(x int) int {
++	return x + 53
++}
++fn helper_54(x int) int {
++	return x + 54
++}
++fn helper_55(x int) int {
++	return x + 55
++}
++fn helper_56(x int) int {
++	return x + 56
++}
++fn helper_57(x int) int {
++	return x + 57
++}
++fn helper_58(x int) int {
++	return x + 58
++}
++fn helper_59(x int) int {
++	return x + 59
++}
++fn helper_60(x int) int {
++	return x + 60
++}
++fn helper_61(x int) int {
++	return x + 61
++}
++fn helper_62(x int) int {
++	return x + 62
++}
++fn helper_63(x int) int {
++	return x + 63
++}
++fn helper_64(x int) int {
++	return x + 64
++}
++fn helper_65(x int) int {
++	return x + 65
++}
++fn helper_66(x int) int {
++	return x + 66
++}
++fn helper_67(x int) int {
++	return x + 67
++}
++fn helper_68(x int) int {
++	return x + 68
++}
++fn helper_69(x int) int {
++	return x + 69
++}
++fn helper_70(x int) int {
++	return x + 70
++}
++fn helper_71(x int) int {
++	return x + 71
++}
++fn helper_72(x int) int {
++	return x + 72
++}
++fn helper_73(x int) int {
++	return x + 73
++}
++fn helper_74(x int) int {
++	return x + 74
++}
++fn helper_75(x int) int {
++	return x + 75
++}
++fn helper_76(x int) int {
++	return x + 76
++}
++fn helper_77(x int) int {
++	return x + 77
++}
++fn helper_78(x int) int {
++	return x + 78
++}
++fn helper_79(x int) int {
++	return x + 79
++}
++fn helper_80(x int) int {
++	return x + 80
++}
++fn helper_81(x int) int {
++	return x + 81
++}
++fn helper_82(x int) int {
++	return x + 82
++}
++fn helper_83(x int) int {
++	return x + 83
++}
++fn helper_84(x int) int {
++	return x + 84
++}
++fn helper_85(x int) int {
++	return x + 85
++}
++fn helper_86(x int) int {
++	return x + 86
++}
++fn helper_87(x int) int {
++	return x + 87
++}
++fn helper_88(x int) int {
++	return x + 88
++}
++fn helper_89(x int) int {
++	return x + 89
++}
++fn helper_90(x int) int {
++	return x + 90
++}
++fn helper_91(x int) int {
++	return x + 91
++}
++fn helper_92(x int) int {
++	return x + 92
++}
++fn helper_93(x int) int {
++	return x + 93
++}
++fn helper_94(x int) int {
++	return x + 94
++}
++fn helper_95(x int) int {
++	return x + 95
++}
++fn helper_96(x int) int {
++	return x + 96
++}
++fn helper_97(x int) int {
++	return x + 97
++}
++fn helper_98(x int) int {
++	return x + 98
++}
++fn helper_99(x int) int {
++	return x + 99
++}
++fn helper_100(x int) int {
++	return x + 100
++}
++fn helper_101(x int) int {
++	return x + 101
++}
++fn helper_102(x int) int {
++	return x + 102
++}
++fn helper_103(x int) int {
++	return x + 103
++}
++fn helper_104(x int) int {
++	return x + 104
++}
++fn helper_105(x int) int {
++	return x + 105
++}
++fn helper_106(x int) int {
++	return x + 106
++}
++fn helper_107(x int) int {
++	return x + 107
++}
++fn helper_108(x int) int {
++	return x + 108
++}
++fn helper_109(x int) int {
++	return x + 109
++}
++fn helper_110(x int) int {
++	return x + 110
++}
++fn helper_111(x int) int {
++	return x + 111
++}
++fn helper_112(x int) int {
++	return x + 112
++}
++fn helper_113(x int) int {
++	return x + 113
++}
++fn helper_114(x int) int {
++	return x + 114
++}
++fn helper_115(x int) int {
++	return x + 115
++}
++fn helper_116(x int) int {
++	return x + 116
++}
++fn helper_117(x int) int {
++	return x + 117
++}
++fn helper_118(x int) int {
++	return x + 118
++}
++fn helper_119(x int) int {
++	return x + 119
++}
++fn helper_120(x int) int {
++	return x + 120
++}
+diff --git a/src/util.v b/src/util.v
+deleted file mode 100644
+index db628ed..0000000
+--- a/src/util.v
++++ /dev/null
+@@ -1,5 +0,0 @@
+-module main
+-
+-fn add(a int, b int) int {
+-	return a + b
+-}

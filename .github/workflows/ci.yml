@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+      - name: Install V
+        uses: vlang/setup-v@v1.7
+        with:
+          stable: true
+      - name: Show V version
+        run: v version
+      - name: Check formatting
+        run: v fmt -verify .
+      - name: Vet
+        run: v vet .
+      - name: Run tests
+        run: v test .

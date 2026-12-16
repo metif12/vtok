@@ -1,0 +1,13 @@
+On branch main
+staged: 3
+  renamed   docs/guide.md -> docs/manual.md
+  modified  src/parser.v
+  new file  staged.txt
+unstaged: 3
+  modified  docs/manual.md
+  modified  src/main.v
+  deleted   src/util.v
+untracked: 2
+  newdir/
+  untracked.txt
+[vtok] 6 lines hidden; vtok bypass git status for full output

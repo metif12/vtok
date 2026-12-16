@@ -1,0 +1,11 @@
+ls: 61 entries (5 dirs, 56 files)
+filter/ (56 files)
+  fixtures/ (47 files)
+    fs/ (20 files)
+      cat_long.expected.txt cat_long.txt cat_short.expected.txt cat_short.txt grep.expected.txt grep.txt head.expected.txt head.txt head_long.expected.txt head_long.txt ... 10 more
+    git/ (16 files)
+      diff.expected.txt diff.txt diff_big.expected.txt diff_big.txt diff_cached.expected.txt diff_cached.txt log.expected.txt log.txt log_oneline.expected.txt log_oneline.txt ... 6 more
+    vlang/ (11 files)
+      build_err.txt fmt_verify.txt fmt_write.txt test_compile_err.txt test_fail.txt test_mixed.txt test_pass.txt test_single.txt vet.txt vet_multi.txt ... 1 more
+  filter.v fs.v fs_filter_test.v git.v git_filter_test.v guard.v guard_test.v vlang.v vlang_filter_test.v
+[vtok] 17 entries hidden; vtok bypass ls for full output

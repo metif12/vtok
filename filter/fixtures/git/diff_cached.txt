@@ -1,0 +1,23 @@
+diff --git a/docs/guide.md b/docs/manual.md
+similarity index 100%
+rename from docs/guide.md
+rename to docs/manual.md
+diff --git a/src/parser.v b/src/parser.v
+index 5656320..c4ba084 100644
+--- a/src/parser.v
++++ b/src/parser.v
+@@ -6,3 +6,7 @@ fn parse(s string) []string {
+ 	}
+ 	return s.split(',')
+ }
++
++fn trim(s string) string {
++	return s.trim_space()
++}
+diff --git a/staged.txt b/staged.txt
+new file mode 100644
+index 0000000..350888f
+--- /dev/null
++++ b/staged.txt
+@@ -0,0 +1 @@
++staged content

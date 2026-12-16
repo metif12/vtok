@@ -1,0 +1,32 @@
+commit 269e7b4f1055a7b09e0ff6018aeab38421d8c6e3
+Author: Dev Example <dev@example.com>
+Date:   Wed Dec 16 14:01:06 2026 +0330
+
+    Fix parser edge case
+    
+    Handle empty input and trailing commas.
+
+ src/parser.v | 3 +++
+ 1 file changed, 3 insertions(+)
+
+commit 32b9cd2b2e8a81f46b83334513ee844b4ef1eb96
+Author: Dev Example <dev@example.com>
+Date:   Wed Dec 16 14:01:06 2026 +0330
+
+    Add parser module
+
+ src/main.v   | 2 +-
+ src/parser.v | 5 +++++
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+commit 1bec24f9c8f36e38de54f3e19aaff6a567a3a4cb
+Author: Dev Example <dev@example.com>
+Date:   Wed Dec 16 14:01:06 2026 +0330
+
+    Initial commit
+
+ README.md     | 3 +++
+ docs/guide.md | 3 +++
+ src/main.v    | 5 +++++
+ src/util.v    | 5 +++++
+ 4 files changed, 16 insertions(+)

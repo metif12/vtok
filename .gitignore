@@ -1,0 +1,26 @@
+# V build artifacts
+vtok
+vtok.exe
+*.exe
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.obj
+*.lib
+*.out
+*.test
+*.tmp.c
+
+# Editor and tooling output
+.vscode/
+.idea/
+
+# Local scratch
+tmp/
+build/
+
+# OS noise
+.DS_Store
+Thumbs.db

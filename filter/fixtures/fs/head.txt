@@ -1,0 +1,5 @@
+module filter
+
+// Compressed is the guarded result of one compression attempt.
+pub struct Compressed {
+pub:

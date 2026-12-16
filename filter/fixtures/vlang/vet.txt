@@ -1,0 +1,1 @@
+.\vet.v:3: warning: Function documentation seems to be missing for "pub fn add(a int, b int) int".

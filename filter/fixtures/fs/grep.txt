@@ -1,0 +1,38 @@
+filter/filter.v:16:pub fn all() []Filter {
+filter/filter.v:25:fn command_name(argv []string) string {
+filter/filter.v:37:pub fn wants(argv []string) bool {
+filter/fs.v:4:fn fs_filters() []Filter {
+filter/fs.v:13:pub fn (f LsFilter) label() string {
+filter/fs.v:17:pub fn (f LsFilter) matches(argv []string) bool {
+filter/fs.v:21:pub fn (f LsFilter) compress(raw string) !string {
+filter/git.v:4:fn git_filters() []Filter {
+filter/git.v:13:pub fn (f GitStatusFilter) label() string {
+filter/git.v:17:pub fn (f GitStatusFilter) matches(argv []string) bool {
+filter/git.v:21:pub fn (f GitStatusFilter) compress(raw string) !string {
+filter/guard.v:12:pub fn compress(argv []string, raw string) Compressed {
+filter/guard.v:20:pub fn compress_with(fs []Filter, argv []string, raw string) Compressed {
+filter/guard.v:41:fn passthrough(raw string) Compressed {
+filter/guard_test.v:5:fn (f GoodFilter) label() string {
+filter/guard_test.v:9:fn (f GoodFilter) matches(argv []string) bool {
+filter/guard_test.v:13:fn (f GoodFilter) compress(raw string) !string {
+filter/guard_test.v:19:fn (f ErrorFilter) label() string {
+filter/guard_test.v:23:fn (f ErrorFilter) matches(argv []string) bool {
+filter/guard_test.v:27:fn (f ErrorFilter) compress(raw string) !string {
+filter/guard_test.v:33:fn (f GrowFilter) label() string {
+filter/guard_test.v:37:fn (f GrowFilter) matches(argv []string) bool {
+filter/guard_test.v:41:fn (f GrowFilter) compress(raw string) !string {
+filter/guard_test.v:47:fn (f EmptyFilter) label() string {
+filter/guard_test.v:51:fn (f EmptyFilter) matches(argv []string) bool {
+filter/guard_test.v:55:fn (f EmptyFilter) compress(raw string) !string {
+filter/guard_test.v:59:fn test_good_filter_applies() {
+filter/guard_test.v:66:fn test_failing_filter_falls_back_to_raw() {
+filter/guard_test.v:74:fn test_filter_that_grows_is_rejected() {
+filter/guard_test.v:81:fn test_filter_that_erases_output_is_rejected() {
+filter/guard_test.v:88:fn test_empty_output_is_never_applied() {
+filter/guard_test.v:94:fn test_no_matching_filter_is_passthrough() {
+filter/guard_test.v:101:fn test_first_matching_filter_wins() {
+filter/guard_test.v:106:fn test_real_registry_never_grows_output() {
+filter/vlang.v:4:fn vlang_filters() []Filter {
+filter/vlang.v:13:pub fn (f VTestFilter) label() string {
+filter/vlang.v:17:pub fn (f VTestFilter) matches(argv []string) bool {
+filter/vlang.v:21:pub fn (f VTestFilter) compress(raw string) !string {

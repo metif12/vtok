@@ -1,0 +1,18 @@
+On branch main
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	renamed:    docs/guide.md -> docs/manual.md
+	modified:   src/parser.v
+	new file:   staged.txt
+
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   docs/manual.md
+	modified:   src/main.v
+	deleted:    src/util.v
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	newdir/
+	untracked.txt

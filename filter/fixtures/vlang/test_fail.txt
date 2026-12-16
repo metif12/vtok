@@ -1,0 +1,14 @@
+---- Testing... ----------------------------------------------------------------
+FAIL    75.051 ms [project]/failing/math_test.v
+[project]/failing\math_test.v:8: fn test_add_fail
+   > assert add(1, 2) == 4
+     Left value (len: 1): `3`
+    Right value (len: 1): `4`
+
+[project]/failing\math_test.v:12: fn test_add_msg
+   > assert add(2, 2) == 5
+     Left value (len: 1): `4`
+    Right value (len: 1): `5`
+--------------------------------------------------------------------------------
+To reproduce just failure 1 run:    [v]/v.exe [project]/failing\math_test.v
+Summary for all V _test.v files: 1 failed, 1 total. Elapsed time: 1008 ms, on 1 job. Comptime: 898 ms. Runtime: 74 ms.

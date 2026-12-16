@@ -1,0 +1,10 @@
+---- Testing... ----------------------------------------------------------------
+multiple input paths are not supported: `[project]/passing\math_test.v` and `[project]/passing\one_test.v`
+Compiler output from the default V compiler:
+multiple input paths are not supported: `[project]/passing\math_test.v` and `[project]/passing\one_test.v`
+OK    [1/4] C: 884.704 ms, R:    84.073 ms [project]/passing/math_test.v
+OK    [2/4] C: 672.301 ms, R:    62.974 ms [project]/passing/one_test.v
+OK    [3/4] C: 678.701 ms, R:   101.730 ms [project]/passing/three_test.v
+OK    [4/4] C: 656.008 ms, R:    61.693 ms [project]/passing/two_test.v
+--------------------------------------------------------------------------------
+Summary for all V _test.v files: 4 passed, 4 total. Elapsed time: 3269 ms, on 1 job. Comptime: 2921 ms. Runtime: 310 ms.

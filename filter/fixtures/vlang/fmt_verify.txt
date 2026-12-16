@@ -1,0 +1,3 @@
+[project]/unformatted\bad.v is not vfmt'ed
+[project]/unformatted\bad2.v is not vfmt'ed
+Encountered a total of: 2 formatting errors.

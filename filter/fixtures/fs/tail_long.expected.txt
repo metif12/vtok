@@ -1,0 +1,101 @@
+[vtok] 305 lines hidden; vtok bypass tail for full output
++	return x + 91
++}
++fn helper_92(x int) int {
++	return x + 92
++}
++fn helper_93(x int) int {
++	return x + 93
++}
++fn helper_94(x int) int {
++	return x + 94
++}
++fn helper_95(x int) int {
++	return x + 95
++}
++fn helper_96(x int) int {
++	return x + 96
++}
++fn helper_97(x int) int {
++	return x + 97
++}
++fn helper_98(x int) int {
++	return x + 98
++}
++fn helper_99(x int) int {
++	return x + 99
++}
++fn helper_100(x int) int {
++	return x + 100
++}
++fn helper_101(x int) int {
++	return x + 101
++}
++fn helper_102(x int) int {
++	return x + 102
++}
++fn helper_103(x int) int {
++	return x + 103
++}
++fn helper_104(x int) int {
++	return x + 104
++}
++fn helper_105(x int) int {
++	return x + 105
++}
++fn helper_106(x int) int {
++	return x + 106
++}
++fn helper_107(x int) int {
++	return x + 107
++}
++fn helper_108(x int) int {
++	return x + 108
++}
++fn helper_109(x int) int {
++	return x + 109
++}
++fn helper_110(x int) int {
++	return x + 110
++}
++fn helper_111(x int) int {
++	return x + 111
++}
++fn helper_112(x int) int {
++	return x + 112
++}
++fn helper_113(x int) int {
++	return x + 113
++}
++fn helper_114(x int) int {
++	return x + 114
++}
++fn helper_115(x int) int {
++	return x + 115
++}
++fn helper_116(x int) int {
++	return x + 116
++}
++fn helper_117(x int) int {
++	return x + 117
++}
++fn helper_118(x int) int {
++	return x + 118
++}
++fn helper_119(x int) int {
++	return x + 119
++}
++fn helper_120(x int) int {
++	return x + 120
++}
+diff --git a/src/util.v b/src/util.v
+deleted file mode 100644
+index db628ed..0000000
+--- a/src/util.v
++++ /dev/null
+@@ -1,5 +0,0 @@
+-module main
+-
+-fn add(a int, b int) int {
+-	return a + b
+-}

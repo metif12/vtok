@@ -1,0 +1,30 @@
+grep: 38 matches in 6 files
+filter/filter.v (3)
+  16: pub fn all() []Filter {
+  25: fn command_name(argv []string) string {
+  37: pub fn wants(argv []string) bool {
+filter/fs.v (4)
+  4: fn fs_filters() []Filter {
+  13: pub fn (f LsFilter) label() string {
+  17: pub fn (f LsFilter) matches(argv []string) bool {
+  21: pub fn (f LsFilter) compress(raw string) !string {
+filter/git.v (4)
+  4: fn git_filters() []Filter {
+  13: pub fn (f GitStatusFilter) label() string {
+  17: pub fn (f GitStatusFilter) matches(argv []string) bool {
+  21: pub fn (f GitStatusFilter) compress(raw string) !string {
+filter/guard.v (3)
+  12: pub fn compress(argv []string, raw string) Compressed {
+  20: pub fn compress_with(fs []Filter, argv []string, raw string) Compressed {
+  41: fn passthrough(raw string) Compressed {
+filter/guard_test.v (20)
+  5: fn (f GoodFilter) label() string {
+  9: fn (f GoodFilter) matches(argv []string) bool {
+  13: fn (f GoodFilter) compress(raw string) !string {
+  19: fn (f ErrorFilter) label() string {
+filter/vlang.v (4)
+  4: fn vlang_filters() []Filter {
+  13: pub fn (f VTestFilter) label() string {
+  17: pub fn (f VTestFilter) matches(argv []string) bool {
+  21: pub fn (f VTestFilter) compress(raw string) !string {
+[vtok] 16 lines hidden; vtok bypass grep for full output
