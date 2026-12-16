@@ -21,6 +21,28 @@ fn with_isolated_stats(f fn (string)) {
 	f(dir)
 }
 
+fn resolver_always(_ string) bool {
+	return true
+}
+
+fn resolver_never(_ string) bool {
+	return false
+}
+
+fn test_needs_builtin_when_executable_is_missing() {
+	assert needs_builtin('ls', 'ls', resolver_never)
+	assert needs_builtin('grep', 'grep', resolver_never)
+}
+
+fn test_real_executable_wins_over_builtin() {
+	assert !needs_builtin('ls', 'ls', resolver_always)
+}
+
+fn test_no_builtin_for_unknown_commands() {
+	assert !needs_builtin('rm', 'rm', resolver_never)
+	assert !needs_builtin('v', 'v', resolver_never)
+}
+
 fn test_run_command_records_stats() {
 	with_isolated_stats(fn (dir string) {
 		assert dir != ''

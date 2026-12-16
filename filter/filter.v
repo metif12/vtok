@@ -22,7 +22,7 @@ pub fn all() []Filter {
 }
 
 // command_name returns argv[0] without its directory and .exe suffix.
-fn command_name(argv []string) string {
+pub fn command_name(argv []string) string {
 	if argv.len == 0 {
 		return ''
 	}

@@ -1,5 +1,17 @@
 module runner
 
+fn test_resolvable_known_program() {
+	$if windows {
+		assert resolvable('cmd.exe')
+	} $else {
+		assert resolvable('sh')
+	}
+}
+
+fn test_resolvable_missing_program() {
+	assert !resolvable('vtok-definitely-not-a-real-command-123')
+}
+
 fn test_run_echo() {
 	$if windows {
 		res := run(['cmd', '/c', 'echo hello'])!

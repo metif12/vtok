@@ -5,8 +5,8 @@ review.
 
 ## Setup
 
-You need a recent V compiler; the project is developed against V 0.5.2.
-The commands below assume `v` is on your `PATH`. On this machine the
+You need V 0.5.2 or newer (developed on 0.5.2; CI runs the latest V
+release). The commands below assume `v` is on your `PATH`. On this machine the
 reference compiler is `D:\MyProjects\v\v.exe`.
 
 ## Build

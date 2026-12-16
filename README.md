@@ -54,7 +54,8 @@ Failures stay; the passing file and progress noise collapse.
 
 ## Install from source
 
-Requires a recent V compiler (the project is developed against V 0.5.2).
+Requires V 0.5.2 or newer (developed on 0.5.2; CI runs the latest V
+release).
 
 Windows, with the compiler at `D:\MyProjects\v\v.exe` (adjust to yours):
 
@@ -112,6 +113,22 @@ set `VTOK_DISABLED=1` to switch rewriting off.
 | filesystem / search | `ls`, `grep` / `rg`, `cat` / `head` / `tail` |
 
 Everything else passes through unchanged.
+
+## Builtin tools
+
+Some commands do not exist as executables on every platform (Windows has no
+`cat`, `head`, `tail`, `ls`, `grep` or `wc`). When the executable is missing,
+vtok runs its own V implementation of the command in-process instead:
+
+`cat find grep head ls sort tail wc`
+
+- The real executable always wins when it exists: `vtok ls` runs GNU `ls` on
+  Linux. `vtok --builtin <tool> ...` forces vtok's implementation.
+- On Windows, `find` and `sort` resolve to the system's non-GNU tools, so use
+  `vtok --builtin find ...` / `vtok --builtin sort ...` for Unix behavior.
+- `vtok tools` lists them.
+- The flag set is deliberately small: unsupported flags are reported instead
+  of guessed, and the real tool is the answer when you need full support.
 
 ## vtok gain
 
