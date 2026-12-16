@@ -77,6 +77,7 @@ vtok v test .
 vtok git status
 vtok ls
 vtok gain
+vtok version
 ```
 
 `vtok bypass <command>` runs a command unfiltered; the run is still counted.

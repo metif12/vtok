@@ -11,6 +11,7 @@ pub fn dispatch(args []string) !int {
 		'init' { return init_hook(args[1..])! }
 		'rewrite' { return rewrite(args[1..])! }
 		'hook' { return hook(args[1..])! }
+		'version', '--version' { return version(args[1..])! }
 		'bypass' { return run_command(args[1..], true)! }
 		'help', '--help', '-h' {
 			help()

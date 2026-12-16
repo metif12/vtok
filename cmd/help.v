@@ -9,6 +9,7 @@ pub fn help() {
 	println('  vtok bypass <command>     run without filtering, still counted')
 	println('  vtok gain [options]       show what vtok saved')
 	println('  vtok init [options]       install an agent hook')
+	println('  vtok version              print the version')
 	println('')
 	println('Examples:')
 	println('  vtok v test ./...')
