@@ -30,28 +30,22 @@ jobs:
         shell: bash
         run: |
           curl -fsSL https://github.com/vlang/v/releases/latest/download/v_linux.zip -o "$RUNNER_TEMP/v.zip"
-          unzip -q "$RUNNER_TEMP/v.zip" -d "$RUNNER_TEMP/vinstall"
-          V_BIN=$(find "$RUNNER_TEMP/vinstall" -type f -name v | head -n 1)
-          test -n "$V_BIN"
-          echo "$(dirname "$V_BIN")" >> "$GITHUB_PATH"
+          unzip -q "$RUNNER_TEMP/v.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/v" >> "$GITHUB_PATH"
       - name: Install V (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: |
           curl -fsSL https://github.com/vlang/v/releases/latest/download/v_macos_arm64.zip -o "$RUNNER_TEMP/v.zip"
-          unzip -q "$RUNNER_TEMP/v.zip" -d "$RUNNER_TEMP/vinstall"
-          V_BIN=$(find "$RUNNER_TEMP/vinstall" -type f -name v | head -n 1)
-          test -n "$V_BIN"
-          echo "$(dirname "$V_BIN")" >> "$GITHUB_PATH"
+          ditto -x -k "$RUNNER_TEMP/v.zip" "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/v" >> "$GITHUB_PATH"
       - name: Install V (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           curl.exe -fsSL https://github.com/vlang/v/releases/latest/download/v_windows.zip -o "$env:RUNNER_TEMP\v.zip"
-          Expand-Archive "$env:RUNNER_TEMP\v.zip" -DestinationPath "$env:RUNNER_TEMP\vinstall" -Force
-          $v = Get-ChildItem -Path "$env:RUNNER_TEMP\vinstall" -Recurse -File -Filter v.exe | Select-Object -First 1
-          if (-not $v) { throw 'v.exe not found in the release zip' }
-          $v.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append
+          Expand-Archive "$env:RUNNER_TEMP\v.zip" -DestinationPath "$env:RUNNER_TEMP" -Force
+          "$env:RUNNER_TEMP\v" | Out-File -FilePath $env:GITHUB_PATH -Append
       - name: Build
         run: v -prod -o ${{ matrix.asset }} .
       - name: Upload
