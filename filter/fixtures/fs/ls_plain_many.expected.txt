@@ -1,0 +1,2 @@
+ls: 30 entries
+[vtok] 30 entries hidden; vtok bypass ls for full output

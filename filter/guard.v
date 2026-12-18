@@ -22,7 +22,7 @@ pub fn compress_with(fs []Filter, argv []string, raw string) Compressed {
 		if !f.matches(argv) {
 			continue
 		}
-		out := f.compress(raw) or { return passthrough(raw) }
+		out := f.compress(raw, argv) or { return passthrough(raw) }
 		if out.len >= raw.len {
 			return passthrough(raw)
 		}

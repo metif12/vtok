@@ -3,6 +3,17 @@ module cmd
 import filter
 import strings
 
+// split_backslash_escapes reports whether a backslash escapes the next
+// character. On Windows the shells vtok rewrites for (PowerShell, cmd) treat
+// it as a path separator, so `C:\v\v.exe` must survive intact.
+fn split_backslash_escapes() bool {
+	$if windows {
+		return false
+	} $else {
+		return true
+	}
+}
+
 // split_command splits a shell command string into words, honoring single and
 // double quotes and backslash escapes. `simple` is false when the string uses
 // anything a shell would interpret beyond plain words (pipes, redirects,
@@ -20,7 +31,7 @@ pub fn split_command(s string) ([]string, bool) {
 			escaped = false
 			continue
 		}
-		if ch == `\\` && quote != `'` {
+		if ch == `\\` && quote != `'` && split_backslash_escapes() {
 			escaped = true
 			continue
 		}

@@ -10,7 +10,7 @@ fn (f GoodFilter) matches(argv []string) bool {
 	return argv.len > 0 && argv[0] == 'good'
 }
 
-fn (f GoodFilter) compress(_ string) !string {
+fn (f GoodFilter) compress(_raw string, _argv []string) !string {
 	return 'ok'
 }
 
@@ -24,7 +24,7 @@ fn (f ErrorFilter) matches(argv []string) bool {
 	return argv.len > 0 && argv[0] == 'error'
 }
 
-fn (f ErrorFilter) compress(_ string) !string {
+fn (f ErrorFilter) compress(_raw string, _argv []string) !string {
 	return error('deliberate failure')
 }
 
@@ -38,7 +38,7 @@ fn (f GrowFilter) matches(argv []string) bool {
 	return argv.len > 0 && argv[0] == 'grow'
 }
 
-fn (f GrowFilter) compress(raw string) !string {
+fn (f GrowFilter) compress(raw string, _argv []string) !string {
 	return raw + raw
 }
 
@@ -52,8 +52,22 @@ fn (f EmptyFilter) matches(argv []string) bool {
 	return argv.len > 0 && argv[0] == 'empty'
 }
 
-fn (f EmptyFilter) compress(_ string) !string {
+fn (f EmptyFilter) compress(_raw string, _argv []string) !string {
 	return ''
+}
+
+struct HintFilter {}
+
+fn (f HintFilter) label() string {
+	return 'hint'
+}
+
+fn (f HintFilter) matches(argv []string) bool {
+	return argv.len > 0 && argv[0] == 'git'
+}
+
+fn (f HintFilter) compress(_raw string, argv []string) !string {
+	return '[vtok] 1 line hidden; vtok bypass ${command_text(argv)} for full output'
 }
 
 fn test_good_filter_applies() {
@@ -101,6 +115,18 @@ fn test_no_matching_filter_is_passthrough() {
 fn test_first_matching_filter_wins() {
 	c := compress_with([ErrorFilter{}, GoodFilter{}], ['error'], 'raw')
 	assert !c.applied, 'the first matching filter decides, even when it fails'
+}
+
+fn test_filter_receives_the_full_command_for_its_hint() {
+	raw := 'x'.repeat(200)
+	c := compress_with([HintFilter{}], ['git', 'diff', 'HEAD~1', '--', 'README.md'], raw)
+	assert c.applied
+	assert c.text == '[vtok] 1 line hidden; vtok bypass git diff HEAD~1 -- README.md for full output'
+}
+
+fn test_command_text_quotes_arguments_with_spaces() {
+	assert command_text(['git', 'log', '--format=%h %s']) == 'git log "--format=%h %s"'
+	assert command_text([]) == ''
 }
 
 fn test_real_registry_never_grows_output() {

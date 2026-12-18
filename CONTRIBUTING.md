@@ -43,11 +43,15 @@ Implement the `Filter` interface from `filter/filter.v`:
 
 ```v
 pub interface Filter {
-	label() string               // short name recorded in stats
-	matches(argv []string) bool  // does this filter handle argv?
-	compress(raw string) !string // reduced output, or an error to refuse
+	label() string                       // short name recorded in stats
+	matches(argv []string) bool          // does this filter handle argv?
+	compress(raw string, argv []string) !string // reduced output, or an error to refuse
 }
 ```
+
+`argv` is the command as run, so a cut marker can name the exact command
+(`vtok bypass git diff HEAD~1 -- README.md`) instead of only the command family.
+`command_text(argv)` rebuilds it with the arguments that contain spaces quoted.
 
 Register your filter in your module's `*_filters()` function
 (`vlang_filters()`, `git_filters()`, `fs_filters()`); `all()` collects them,

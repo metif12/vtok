@@ -13,9 +13,19 @@ fn join_lines(lines []string) string {
 	return lines.join('\n') + '\n'
 }
 
+// filter_argv returns the argv a filter's golden fixture was captured with.
+fn filter_argv(f Filter) []string {
+	return match f.label() {
+		'v-build' { ['v', 'build'] }
+		'v-vet' { ['v', 'vet'] }
+		'v-fmt' { ['v', 'fmt'] }
+		else { ['v', 'test'] }
+	}
+}
+
 // assert_compress checks one filter result against its exact golden text.
 fn assert_compress(f Filter, raw string, expected string) {
-	out := f.compress(raw) or { panic('${f.label()} refused: ${err}') }
+	out := f.compress(raw, filter_argv(f)) or { panic('${f.label()} refused: ${err}') }
 	assert out == expected, '${f.label()} mismatch:\n--- got ---\n${out}\n--- want ---\n${expected}'
 }
 
@@ -150,7 +160,7 @@ fn test_v_check_shares_the_build_filter() {
 	raw := fixture('build_err.txt')
 	f := VBuildFilter{}
 	assert f.matches(['v', '-check', 'broken.v'])
-	out := f.compress(raw) or { panic('${err}') }
+	out := f.compress(raw, ['v', '-check', 'broken.v']) or { panic('${err}') }
 	assert out.contains('broken.v:4:7: error: unknown function: undefined_function')
 	assert out.len < raw.len
 }
@@ -201,7 +211,7 @@ fn test_v_fmt_caps_long_path_lists() {
 		raw += "file_${i}.v is not vfmt'ed\n"
 	}
 	raw += 'Encountered a total of: 25 formatting errors.\n'
-	out := VFmtFilter{}.compress(raw) or { panic('${err}') }
+	out := VFmtFilter{}.compress(raw, ['v', 'fmt']) or { panic('${err}') }
 	lines := vlang_lines(out)
 	assert lines.len == 22
 	assert lines[0] == "file_0.v is not vfmt'ed"
@@ -234,7 +244,7 @@ fn test_garbage_passes_through_every_filter() {
 	fs << VVetFilter{}
 	fs << VFmtFilter{}
 	for f in fs {
-		out := f.compress(garbage) or { panic('${f.label()} refused: ${err}') }
+		out := f.compress(garbage, ['v', 'test']) or { panic('${f.label()} refused: ${err}') }
 		assert out == garbage, '${f.label()} changed garbage input'
 	}
 }
@@ -246,26 +256,26 @@ fn test_empty_input_stays_empty() {
 	fs << VVetFilter{}
 	fs << VFmtFilter{}
 	for f in fs {
-		out := f.compress('') or { panic('${f.label()} refused: ${err}') }
+		out := f.compress('', ['v', 'test']) or { panic('${f.label()} refused: ${err}') }
 		assert out == ''
 	}
 }
 
 fn test_compressing_output_is_smaller() {
 	raw := fixture('test_pass.txt')
-	out := VTestFilter{}.compress(raw) or { panic('${err}') }
+	out := VTestFilter{}.compress(raw, ['v', 'test']) or { panic('${err}') }
 	assert out.len < raw.len
 	assert out.contains('Summary for all V _test.v files:')
 }
 
 fn test_non_empty_input_never_returns_empty() {
 	raw := fixture('test_single.txt')
-	out := VTestFilter{}.compress(raw) or { panic('${err}') }
+	out := VTestFilter{}.compress(raw, ['v', 'test']) or { panic('${err}') }
 	assert out != ''
 }
 
 fn test_ok_only_without_summary_is_left_alone() {
 	raw := 'OK   1 ms a_test.v\n'
-	out := VTestFilter{}.compress(raw) or { panic('${err}') }
+	out := VTestFilter{}.compress(raw, ['v', 'test']) or { panic('${err}') }
 	assert out == raw
 }

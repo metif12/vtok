@@ -8,4 +8,4 @@ filter/ (56 files)
     vlang/ (11 files)
       build_err.txt fmt_verify.txt fmt_write.txt test_compile_err.txt test_fail.txt test_mixed.txt test_pass.txt test_single.txt vet.txt vet_multi.txt ... 1 more
   filter.v fs.v fs_filter_test.v git.v git_filter_test.v guard.v guard_test.v vlang.v vlang_filter_test.v
-[vtok] 17 entries hidden; vtok bypass ls for full output
+[vtok] 17 entries hidden; vtok bypass ls -R for full output

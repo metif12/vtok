@@ -32,3 +32,18 @@ fn test_rewrite_leaves_everything_else_alone() {
 		}
 	}
 }
+
+fn test_rewrite_git_global_options() {
+	assert rewrite_command('git -C sub status') or { '' } == 'vtok git -C sub status'
+	assert rewrite_command('git --no-pager diff') or { '' } == 'vtok git --no-pager diff'
+}
+
+fn test_split_command_keeps_windows_paths_on_windows() {
+	$if windows {
+		tokens, simple := split_command('C:\\v\\v.exe test .')
+		assert simple
+		assert tokens == ['C:\\v\\v.exe', 'test', '.']
+		assert rewrite_command('C:\\v\\v.exe test .') or { '' } == 'vtok C:\\v\\v.exe test .'
+		assert rewrite_command('.\\v.exe test .') or { '' } == 'vtok .\\v.exe test .'
+	}
+}
