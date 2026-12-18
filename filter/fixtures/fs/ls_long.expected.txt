@@ -1,4 +1,4 @@
 ls: 7 entries (1 dir, 6 files)
 . (6 files)
-  fixtures/ (0 files)
+  fixtures/
   filter.v fs.v git.v guard.v guard_test.v vlang.v

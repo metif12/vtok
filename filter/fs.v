@@ -34,8 +34,8 @@ pub fn (f LsFilter) matches(argv []string) bool {
 }
 
 // compress renders entries as a tree; long listing columns are dropped.
-pub fn (f LsFilter) compress(raw string) !string {
-	return fs_compress_ls(raw)
+pub fn (f LsFilter) compress(raw string, argv []string) !string {
+	return fs_compress_ls(raw, command_text(argv))
 }
 
 struct FsLsEntry {
@@ -43,7 +43,7 @@ struct FsLsEntry {
 	is_dir bool
 }
 
-fn fs_compress_ls(raw string) string {
+fn fs_compress_ls(raw string, cmd string) string {
 	lines := raw.split_into_lines()
 	if lines.len == 0 {
 		return raw
@@ -52,6 +52,8 @@ fn fs_compress_ls(raw string) string {
 	mut section := ''
 	mut root := ''
 	mut recursive := false
+	mut typed := false
+	mut sections := map[string]bool{}
 	for line in lines {
 		trimmed := line.trim_right(' \r')
 		if trimmed.trim_space() == '' {
@@ -62,13 +64,16 @@ fn fs_compress_ls(raw string) string {
 		}
 		if trimmed.ends_with(':') && !trimmed.contains(' ') {
 			recursive = true
+			typed = true
 			section = trimmed[..trimmed.len - 1]
+			sections[section.trim_right('/')] = true
 			if root == '' {
 				root = section
 			}
 			continue
 		}
 		if fs_is_ls_long_line(trimmed) {
+			typed = true
 			if e := fs_parse_ls_long(trimmed) {
 				entries << fs_ls_entry_at(section, e, recursive)
 			}
@@ -79,6 +84,9 @@ fn fs_compress_ls(raw string) string {
 			continue
 		}
 		is_dir := name.ends_with('/')
+		if is_dir {
+			typed = true
+		}
 		entries << fs_ls_entry_at(section, FsLsEntry{
 			path:   name.trim_right('/')
 			is_dir: is_dir
@@ -86,6 +94,16 @@ fn fs_compress_ls(raw string) string {
 	}
 	if entries.len == 0 {
 		return raw
+	}
+	if !typed {
+		// A plain `ls` line carries no type, so any dir/file split would be a
+		// guess. Report the count and point at the full listing instead.
+		noun := fs_count_label(entries.len, 'entry', 'entries')
+		result := 'ls: ${noun}\n[vtok] ${noun} hidden; vtok bypass ${cmd} for full output'
+		if result.len >= raw.len {
+			return raw
+		}
+		return result
 	}
 	mut kids := map[string][]string{}
 	mut dirs := map[string]bool{}
@@ -112,16 +130,29 @@ fn fs_compress_ls(raw string) string {
 			parent = path
 		}
 	}
-	file_total := seen.len - dirs.len
+	for s, _ in sections {
+		if s != '' {
+			dirs[s] = true
+		}
+	}
+	mut file_total := 0
+	mut dir_total := 0
+	for path, _ in seen {
+		if dirs[path] {
+			dir_total++
+		} else {
+			file_total++
+		}
+	}
 	root_path := if recursive { root } else { '' }
 	root_label := if root_path == '' { '.' } else { root_path + '/' }
 	mut out := []string{}
-	total := dirs.len + file_total
-	out << 'ls: ${fs_count_label(total, 'entry', 'entries')} (${fs_count_label(dirs.len, 'dir', 'dirs')}, ${fs_count_label(file_total, 'file', 'files')})'
+	total := dir_total + file_total
+	out << 'ls: ${fs_count_label(total, 'entry', 'entries')} (${fs_count_label(dir_total, 'dir', 'dirs')}, ${fs_count_label(file_total, 'file', 'files')})'
 	out << '${root_label} (${fs_count_label(fs_count_files(root_path, kids, dirs), 'file', 'files')})'
-	truncated := fs_render_ls_dir(root_path, 1, kids, dirs, mut out)
+	truncated := fs_render_ls_dir(root_path, 1, kids, dirs, sections, mut out)
 	if truncated > 0 {
-		out << '[vtok] ${truncated} entries hidden; vtok bypass ls for full output'
+		out << '[vtok] ${truncated} entries hidden; vtok bypass ${cmd} for full output'
 	}
 	result := out.join('\n')
 	if result.len >= raw.len {
@@ -147,7 +178,12 @@ fn fs_is_ls_long_line(line string) bool {
 	c := line[0]
 	perm := line[1]
 	kind := c == `-` || c == `d` || c == `l` || c == `b` || c == `c` || c == `p` || c == `s`
-	return kind && (perm == `r` || perm == `w` || perm == `x` || perm == `-`)
+	if !(kind && (perm == `r` || perm == `w` || perm == `x` || perm == `-`)) {
+		return false
+	}
+	// A plain name such as `drawing.png` opens like a long line; the column
+	// count is what tells them apart.
+	return line.fields().len >= 9
 }
 
 fn fs_parse_ls_long(line string) ?FsLsEntry {
@@ -181,7 +217,7 @@ fn fs_count_files(path string, kids map[string][]string, dirs map[string]bool) i
 	return n
 }
 
-fn fs_render_ls_dir(path string, depth int, kids map[string][]string, dirs map[string]bool, mut out []string) int {
+fn fs_render_ls_dir(path string, depth int, kids map[string][]string, dirs map[string]bool, sections map[string]bool, mut out []string) int {
 	mut truncated := 0
 	indent := '  '.repeat(depth)
 	mut ds := []string{}
@@ -197,8 +233,13 @@ fn fs_render_ls_dir(path string, depth int, kids map[string][]string, dirs map[s
 	fl.sort()
 	for d in ds {
 		name := d.all_after_last('/')
-		out << '${indent}${name}/ (${fs_count_label(fs_count_files(d, kids, dirs), 'file', 'files')})'
-		truncated += fs_render_ls_dir(d, depth + 1, kids, dirs, mut out)
+		if d in sections {
+			out << '${indent}${name}/ (${fs_count_label(fs_count_files(d, kids, dirs), 'file', 'files')})'
+		} else {
+			// Its contents were never listed, so a count would claim it is empty.
+			out << '${indent}${name}/'
+		}
+		truncated += fs_render_ls_dir(d, depth + 1, kids, dirs, sections, mut out)
 	}
 	if fl.len == 0 {
 		return truncated
@@ -246,11 +287,11 @@ pub fn (f SearchFilter) matches(argv []string) bool {
 }
 
 // compress groups matches by file, cuts long lines and caps each file.
-pub fn (f SearchFilter) compress(raw string) !string {
-	return fs_compress_search(raw, f.name)
+pub fn (f SearchFilter) compress(raw string, argv []string) !string {
+	return fs_compress_search(raw, f.name, command_text(argv))
 }
 
-fn fs_compress_search(raw string, cmd string) string {
+fn fs_compress_search(raw string, name string, cmd string) string {
 	lines := raw.split_into_lines()
 	if lines.len == 0 {
 		return raw
@@ -290,7 +331,7 @@ fn fs_compress_search(raw string, cmd string) string {
 	mut out := []string{}
 	match_noun := if matches == 1 { 'match' } else { 'matches' }
 	file_noun := if order.len == 1 { 'file' } else { 'files' }
-	out << '${cmd}: ${matches} ${match_noun} in ${order.len} ${file_noun}'
+	out << '${name}: ${matches} ${match_noun} in ${order.len} ${file_noun}'
 	mut truncated := 0
 	for key in order {
 		items := groups[key]
@@ -380,8 +421,8 @@ pub fn (f CatFilter) matches(argv []string) bool {
 }
 
 // compress keeps the first and last lines of a long file.
-pub fn (f CatFilter) compress(raw string) !string {
-	return fs_cap_window(raw, 'cat', fs_cat_head_max, fs_cat_tail_max)
+pub fn (f CatFilter) compress(raw string, argv []string) !string {
+	return fs_cap_window(raw, command_text(argv), fs_cat_head_max, fs_cat_tail_max)
 }
 
 // HeadFilter caps `head` output.
@@ -398,8 +439,8 @@ pub fn (f HeadFilter) matches(argv []string) bool {
 }
 
 // compress keeps the first lines of a long head.
-pub fn (f HeadFilter) compress(raw string) !string {
-	return fs_cap_window(raw, 'head', fs_head_max, 0)
+pub fn (f HeadFilter) compress(raw string, argv []string) !string {
+	return fs_cap_window(raw, command_text(argv), fs_head_max, 0)
 }
 
 // TailFilter caps `tail` output.
@@ -416,8 +457,8 @@ pub fn (f TailFilter) matches(argv []string) bool {
 }
 
 // compress keeps the last lines of a long tail.
-pub fn (f TailFilter) compress(raw string) !string {
-	return fs_cap_window(raw, 'tail', 0, fs_tail_max)
+pub fn (f TailFilter) compress(raw string, argv []string) !string {
+	return fs_cap_window(raw, command_text(argv), 0, fs_tail_max)
 }
 
 fn fs_cap_window(raw string, cmd string, head_max int, tail_max int) string {

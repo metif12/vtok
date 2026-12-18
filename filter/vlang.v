@@ -174,12 +174,12 @@ pub fn (f VTestFilter) matches(argv []string) bool {
 
 // compress keeps failures, compiler errors and the summary, and collapses
 // passing files, headers and duplicated compiler blocks.
-pub fn (f VTestFilter) compress(raw string) !string {
+pub fn (f VTestFilter) compress(raw string, argv []string) !string {
 	if raw == '' {
 		return raw
 	}
 	mut c := VlangCut{
-		hint: 'v test'
+		hint: command_text(argv)
 	}
 	mut seen_diag := map[string]bool{}
 	mut last_file := ''
@@ -253,12 +253,12 @@ pub fn (f VBuildFilter) matches(argv []string) bool {
 
 // compress keeps every diagnostic and the first source snippet per file, and
 // collapses headers and repeated snippets.
-pub fn (f VBuildFilter) compress(raw string) !string {
+pub fn (f VBuildFilter) compress(raw string, argv []string) !string {
 	if raw == '' {
 		return raw
 	}
 	mut c := VlangCut{
-		hint: 'v build'
+		hint: command_text(argv)
 	}
 	mut seen_diag := map[string]bool{}
 	mut last_file := ''
@@ -322,12 +322,12 @@ pub fn (f VVetFilter) matches(argv []string) bool {
 
 // compress keeps every diagnostic once and collapses progress lines and
 // repeated diagnostics.
-pub fn (f VVetFilter) compress(raw string) !string {
+pub fn (f VVetFilter) compress(raw string, argv []string) !string {
 	if raw == '' {
 		return raw
 	}
 	mut c := VlangCut{
-		hint: 'v vet'
+		hint: command_text(argv)
 	}
 	mut seen := map[string]bool{}
 	mut recognized := false
@@ -377,12 +377,12 @@ pub fn (f VFmtFilter) matches(argv []string) bool {
 
 // compress keeps the total and the first vlang_fmt_path_cap file paths, and
 // collapses the rest plus repeated paths.
-pub fn (f VFmtFilter) compress(raw string) !string {
+pub fn (f VFmtFilter) compress(raw string, argv []string) !string {
 	if raw == '' {
 		return raw
 	}
 	mut c := VlangCut{
-		hint: 'v fmt'
+		hint: command_text(argv)
 	}
 	mut seen := map[string]bool{}
 	mut recognized := false

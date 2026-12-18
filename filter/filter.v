@@ -8,8 +8,10 @@ pub interface Filter {
 	label() string
 	// matches reports whether this filter handles argv.
 	matches(argv []string) bool
-	// compress returns the reduced output, or an error when it refuses.
-	compress(raw string) !string
+	// compress returns the reduced output, or an error when it refuses. argv
+	// is the command as run, so a cut marker can name the exact command that
+	// produced the full output.
+	compress(raw string, argv []string) !string
 }
 
 // all returns every registered filter, most specific first.
@@ -41,4 +43,22 @@ pub fn wants(argv []string) bool {
 		}
 	}
 	return false
+}
+
+// command_text rebuilds argv as one command line for a cut marker, quoting the
+// arguments a shell would otherwise split.
+pub fn command_text(argv []string) string {
+	mut parts := []string{}
+	for arg in argv {
+		parts << command_arg(arg)
+	}
+	return parts.join(' ')
+}
+
+// command_arg quotes one argument when it contains whitespace or quotes.
+fn command_arg(arg string) string {
+	if arg != '' && !arg.contains_any(' \t\r\n"\'') {
+		return arg
+	}
+	return '"' + arg.replace('"', '\\"') + '"'
 }

@@ -12,6 +12,27 @@ fn git_filters() []Filter {
 	return fs
 }
 
+// git_subcommand returns the git subcommand, skipping global options and the
+// values some of them take (`git -C sub status`, `git --no-pager diff`).
+fn git_subcommand(argv []string) string {
+	mut i := 1
+	for i < argv.len {
+		arg := argv[i]
+		if arg == '-C' || arg == '-c' || arg == '--git-dir' || arg == '--work-tree'
+			|| arg == '--namespace' || arg == '--exec-path' || arg == '--config-env'
+			|| arg == '--super-prefix' || arg == '--attr-source' {
+			i += 2
+			continue
+		}
+		if arg.starts_with('-') {
+			i++
+			continue
+		}
+		return arg
+	}
+	return ''
+}
+
 struct GitStatusEntry {
 	group string
 	state string
@@ -28,16 +49,16 @@ pub fn (f GitStatusFilter) label() string {
 
 // matches reports whether argv is `git status`.
 pub fn (f GitStatusFilter) matches(argv []string) bool {
-	return argv.len >= 2 && command_name(argv) == 'git' && argv[1] == 'status'
+	return command_name(argv) == 'git' && git_subcommand(argv) == 'status'
 }
 
 // compress reduces the long `git status` format; short/porcelain output is
 // already compact and comes back unchanged.
-pub fn (f GitStatusFilter) compress(raw string) !string {
-	return git_compress_status(raw)
+pub fn (f GitStatusFilter) compress(raw string, argv []string) !string {
+	return git_compress_status(raw, command_text(argv))
 }
 
-fn git_compress_status(raw string) string {
+fn git_compress_status(raw string, cmd string) string {
 	lines := raw.split_into_lines()
 	if lines.len == 0 {
 		return raw
@@ -125,7 +146,7 @@ fn git_compress_status(raw string) string {
 		}
 	}
 	if hidden > 0 {
-		out << git_hidden_note('git status', hidden)
+		out << git_hidden_note(cmd, hidden)
 	}
 	result := out.join('\n')
 	if result.len >= raw.len {
@@ -189,16 +210,16 @@ pub fn (f GitLogFilter) label() string {
 
 // matches reports whether argv is `git log`.
 pub fn (f GitLogFilter) matches(argv []string) bool {
-	return argv.len >= 2 && command_name(argv) == 'git' && argv[1] == 'log'
+	return command_name(argv) == 'git' && git_subcommand(argv) == 'log'
 }
 
 // compress keeps the hash and subject of every commit and drops author,
 // date, body and stat lines.
-pub fn (f GitLogFilter) compress(raw string) !string {
-	return git_compress_log(raw)
+pub fn (f GitLogFilter) compress(raw string, argv []string) !string {
+	return git_compress_log(raw, command_text(argv))
 }
 
-fn git_compress_log(raw string) string {
+fn git_compress_log(raw string, cmd string) string {
 	lines := raw.split_into_lines()
 	if lines.len == 0 {
 		return raw
@@ -243,7 +264,7 @@ fn git_compress_log(raw string) string {
 		return raw
 	}
 	if hidden > 0 {
-		out << git_hidden_note('git log', hidden)
+		out << git_hidden_note(cmd, hidden)
 	}
 	result := out.join('\n')
 	if result.len >= raw.len {
@@ -302,15 +323,15 @@ pub fn (f GitDiffFilter) label() string {
 
 // matches reports whether argv is `git diff`.
 pub fn (f GitDiffFilter) matches(argv []string) bool {
-	return argv.len >= 2 && command_name(argv) == 'git' && argv[1] == 'diff'
+	return command_name(argv) == 'git' && git_subcommand(argv) == 'diff'
 }
 
 // compress keeps changed lines up to a cap per hunk and drops context lines.
-pub fn (f GitDiffFilter) compress(raw string) !string {
-	return git_compress_diff(raw)
+pub fn (f GitDiffFilter) compress(raw string, argv []string) !string {
+	return git_compress_diff(raw, command_text(argv))
 }
 
-fn git_compress_diff(raw string) string {
+fn git_compress_diff(raw string, cmd string) string {
 	lines := raw.split_into_lines()
 	if lines.len == 0 {
 		return raw
@@ -361,7 +382,7 @@ fn git_compress_diff(raw string) string {
 		return raw
 	}
 	if hidden > 0 {
-		out << git_hidden_note('git diff', hidden)
+		out << git_hidden_note(cmd, hidden)
 	}
 	result := out.join('\n')
 	if result.len >= raw.len {
