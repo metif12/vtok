@@ -82,7 +82,13 @@ pub fn grep(args []string) ToolResult {
 			continue
 		}
 		text := read_arg(path) or {
-			out_lines << 'grep: ${path}: No such file or directory'
+			if os.is_dir(path) {
+				out_lines << 'grep: ${path}: Is a directory'
+			} else if os.exists(path) {
+				out_lines << 'grep: ${path}: ${err.msg()}'
+			} else {
+				out_lines << 'grep: ${path}: No such file or directory'
+			}
 			had_error = true
 			continue
 		}

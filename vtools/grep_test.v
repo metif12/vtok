@@ -88,3 +88,74 @@ fn test_grep_recursive_and_directory() {
 	assert no_match.output == ''
 	assert no_match.exit_code == 1
 }
+
+fn test_grep_double_dash_and_literal_pattern() {
+	dir := os.join_path(os.vtmp_dir(), 'vtok_vtools_grep_dashdash')
+	os.mkdir_all(dir) or { panic(err) }
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	file := os.join_path(dir, 'a.txt')
+	os.write_file(file, '-x one\n-x two\nplain\n') or { panic(err) }
+
+	r := grep(['--', '-x', file])
+	assert r.output == '-x one\n-x two\n'
+	assert r.exit_code == 0
+}
+
+fn test_grep_empty_pattern_matches_every_line() {
+	dir := os.join_path(os.vtmp_dir(), 'vtok_vtools_grep_empty_pattern')
+	os.mkdir_all(dir) or { panic(err) }
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	file := os.join_path(dir, 'a.txt')
+	os.write_file(file, 'a\n\nb\n') or { panic(err) }
+
+	r := grep(['', file])
+	assert r.output == 'a\n\nb\n'
+	assert r.exit_code == 0
+}
+
+fn test_grep_invert_with_line_numbers() {
+	dir := os.join_path(os.vtmp_dir(), 'vtok_vtools_grep_invert')
+	os.mkdir_all(dir) or { panic(err) }
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	file := os.join_path(dir, 'a.txt')
+	os.write_file(file, 'a\nb\nc\n') or { panic(err) }
+
+	r := grep(['-n', '-v', 'b', file])
+	assert r.output == '1:a\n3:c\n'
+	assert r.exit_code == 0
+}
+
+fn test_grep_count_multiple_files_and_missing() {
+	dir := os.join_path(os.vtmp_dir(), 'vtok_vtools_grep_count')
+	os.mkdir_all(dir) or { panic(err) }
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	one := os.join_path(dir, 'one.txt')
+	two := os.join_path(dir, 'two.txt')
+	missing := os.join_path(dir, 'nope.txt')
+	os.write_file(one, 'x\ny\nx\n') or { panic(err) }
+	os.write_file(two, 'x\n') or { panic(err) }
+
+	r := grep(['-c', 'x', one, two, missing])
+	assert r.output == '${one}:2\n${two}:1\ngrep: ${missing}: No such file or directory\n'
+	assert r.exit_code == 2
+}
+
+fn test_grep_unsupported_option() {
+	r := grep(['-z', 'x'])
+	assert r.exit_code == 2
+	assert r.output == 'grep: unsupported option -z (install the real tool for full support)\n'
+}
+
+fn test_grep_usage_without_pattern() {
+	r := grep([])
+	assert r.exit_code == 2
+	assert r.output == 'grep: usage: grep [-i] [-n] [-v] [-c] [-r] PATTERN [path...] (PATTERN is literal, not a regex)\n'
+}

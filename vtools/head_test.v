@@ -126,3 +126,43 @@ fn test_head_dash_reads_stdin() {
 	assert res.exit_code == 0
 	assert res.output == ''
 }
+
+fn test_head_attached_n() {
+	dir := head_test_dir('head_attached_n')
+	defer {
+		head_test_cleanup(dir)
+	}
+	file := os.join_path(dir, 'abc.txt')
+	os.write_file(file, 'a\nb\nc\n') or { panic(err) }
+	res := head(['-n2', file])
+	assert res.exit_code == 0
+	assert res.output == 'a\nb\n'
+}
+
+fn test_head_double_dash_ends_options() {
+	dir := head_test_dir('head_dashdash')
+	defer {
+		head_test_cleanup(dir)
+	}
+	file := os.join_path(dir, 'abc.txt')
+	os.write_file(file, 'a\nb\n') or { panic(err) }
+	assert head(['--', file]).output == head([file]).output
+}
+
+fn test_head_invalid_number() {
+	res := head(['-n', 'x'])
+	assert res.exit_code == 1
+	assert res.output == "head: invalid number of lines: 'x'\n"
+}
+
+fn test_head_missing_n_argument() {
+	res := head(['-n'])
+	assert res.exit_code == 1
+	assert res.output == 'head: option requires an argument -- n\n'
+}
+
+fn test_head_huge_count_is_rejected() {
+	res := head(['-n', '99999999999999999999999999'])
+	assert res.exit_code == 1
+	assert res.output == "head: invalid number of lines: '99999999999999999999999999'\n"
+}

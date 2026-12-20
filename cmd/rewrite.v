@@ -51,7 +51,17 @@ pub fn split_command(s string) ([]string, bool) {
 				quote = ch
 				continue
 			}
-			` `, `\t`, `\r`, `\n` {
+			` `, `\t` {
+				if cur.len > 0 {
+					tokens << cur.str()
+					cur = strings.new_builder(64)
+				}
+				continue
+			}
+			`\r`, `\n` {
+				// A newline outside quotes starts another command; prefixing
+				// only the first one would change what the rest of the line does.
+				simple = false
 				if cur.len > 0 {
 					tokens << cur.str()
 					cur = strings.new_builder(64)
@@ -67,6 +77,10 @@ pub fn split_command(s string) ([]string, bool) {
 	}
 	if cur.len > 0 {
 		tokens << cur.str()
+	}
+	if quote != 0 || escaped {
+		// An unclosed quote or a trailing escape is not a complete command.
+		simple = false
 	}
 	return tokens, simple
 }

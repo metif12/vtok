@@ -25,10 +25,17 @@ fn test_ls_plain_is_passthrough() {
 	assert got == fs_ls_raw
 }
 
-fn test_ls_plain_without_types_reports_only_the_total() {
+fn test_ls_plain_many_keeps_the_names() {
 	got := LsFilter{}.compress(fs_ls_plain_many_raw, ['ls'])!
 	assert got == fs_ls_plain_many_want
 	assert got.len < fs_ls_plain_many_raw.len
+	assert got.contains('folder_1 folder_10')
+	assert got.contains('... 20 more')
+}
+
+fn test_ls_plain_short_is_left_alone() {
+	raw := 'a.txt\nb.txt\nc.txt\n'
+	assert LsFilter{}.compress(raw, ['ls'])! == raw
 }
 
 fn test_ls_plain_hint_keeps_the_arguments() {

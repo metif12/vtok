@@ -10,15 +10,20 @@ pub fn wc(args []string) ToolResult {
 	mut show_lines := false
 	mut show_words := false
 	mut show_bytes := false
-	mut i := 0
-	for i < args.len {
-		arg := args[i]
+	mut files := []string{}
+	mut options_done := false
+	for arg in args {
+		if options_done {
+			files << arg
+			continue
+		}
 		if arg == '--' {
-			i++
-			break
+			options_done = true
+			continue
 		}
 		if arg == '-' || !arg.starts_with('-') {
-			break
+			files << arg
+			continue
 		}
 		for ch in arg[1..] {
 			if ch == u8(`l`) {
@@ -34,10 +39,8 @@ pub fn wc(args []string) ToolResult {
 				}
 			}
 		}
-		i++
 	}
 	all := !show_lines && !show_words && !show_bytes
-	mut files := args[i..].clone()
 	if files.len == 0 {
 		files = ['-']
 	}

@@ -13,3 +13,14 @@ fn test_registry_rejects_unknown_commands() {
 	assert ('cd' in names) == false
 	assert ('v' in names) == false
 }
+
+fn test_registry_finds_tools() {
+	mut found := false
+	if _ := find_tool('ls') {
+		found = true
+	}
+	assert found
+	if _ := find_tool('rm') {
+		assert false, 'rm must not be registered as a builtin'
+	}
+}

@@ -6,8 +6,13 @@ import os
 pub fn cat(args []string) ToolResult {
 	mut number := false
 	mut files := []string{}
+	mut options_done := false
 	for arg in args {
-		if arg == '-' {
+		if options_done {
+			files << arg
+		} else if arg == '--' {
+			options_done = true
+		} else if arg == '-' {
 			files << arg
 		} else if arg == '-n' {
 			number = true
@@ -26,7 +31,9 @@ pub fn cat(args []string) ToolResult {
 	mut at_line_start := true
 	for file in files {
 		content := read_arg(file) or {
-			if os.exists(file) {
+			if os.is_dir(file) {
+				out += 'cat: ${file}: Is a directory\n'
+			} else if os.exists(file) {
 				out += 'cat: ${file}: ${err.msg()}\n'
 			} else {
 				out += 'cat: ${file}: No such file or directory\n'

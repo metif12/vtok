@@ -44,7 +44,7 @@ pub fn sort_tool(args []string) ToolResult {
 	if files.len == 0 {
 		files = ['-']
 	}
-	mut text := ''
+	mut lines := []string{}
 	for path in files {
 		part := read_arg(path) or {
 			if os.is_dir(path) {
@@ -58,9 +58,10 @@ pub fn sort_tool(args []string) ToolResult {
 				exit_code: 2
 			}
 		}
-		text += part
+		// Each input keeps its own line boundaries: a file without a trailing
+		// newline must not merge its last line with the next file's first.
+		lines << split_lines(part)
 	}
-	mut lines := split_lines(text)
 	sort_lines(mut lines, numeric, reverse)
 	if unique {
 		mut kept := []string{}

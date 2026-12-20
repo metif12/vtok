@@ -57,3 +57,60 @@ fn test_sort_errors() {
 	assert bad_flag.output == 'sort: unsupported option -z (install the real tool for full support)\n'
 	assert bad_flag.exit_code == 2
 }
+
+fn test_sort_multiple_files_keep_line_boundaries() {
+	dir := os.join_path(os.vtmp_dir(), 'vtok_vtools_sort_boundaries')
+	os.mkdir_all(dir) or { panic(err) }
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	first := os.join_path(dir, 'first.txt')
+	second := os.join_path(dir, 'second.txt')
+	// The first file has no trailing newline; its last line must not merge
+	// with the second file's first line.
+	os.write_file(first, 'b') or { panic(err) }
+	os.write_file(second, 'a\n') or { panic(err) }
+
+	r := sort_tool([first, second])
+	assert r.exit_code == 0
+	assert r.output == 'a\nb\n'
+}
+
+fn test_sort_empty_input() {
+	dir := os.join_path(os.vtmp_dir(), 'vtok_vtools_sort_empty')
+	os.mkdir_all(dir) or { panic(err) }
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	empty := os.join_path(dir, 'empty.txt')
+	os.write_file(empty, '') or { panic(err) }
+
+	r := sort_tool([empty])
+	assert r.exit_code == 0
+	assert r.output == ''
+}
+
+fn test_sort_double_dash_and_crlf() {
+	dir := os.join_path(os.vtmp_dir(), 'vtok_vtools_sort_crlf')
+	os.mkdir_all(dir) or { panic(err) }
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	file := os.join_path(dir, 'a.txt')
+	os.write_file(file, 'b\r\na\r\n') or { panic(err) }
+
+	r := sort_tool(['--', file])
+	assert r.exit_code == 0
+	assert r.output == 'a\nb\n'
+}
+
+fn test_sort_directory_is_an_error() {
+	dir := os.join_path(os.vtmp_dir(), 'vtok_vtools_sort_dir')
+	os.mkdir_all(dir) or { panic(err) }
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	r := sort_tool([dir])
+	assert r.exit_code == 2
+	assert r.output == 'sort: ${dir}: Is a directory\n'
+}

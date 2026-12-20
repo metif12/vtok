@@ -6,33 +6,42 @@ import os
 pub fn tail(args []string) ToolResult {
 	mut count := 10
 	mut files := []string{}
+	mut options_done := false
 	mut i := 0
 	for i < args.len {
 		arg := args[i]
-		if arg == '-' {
+		if options_done {
 			files << arg
-		} else if arg == '-n' {
-			if i + 1 >= args.len {
-				return ToolResult{
-					output:    'tail: option requires an argument -- n\n'
-					exit_code: 1
+		} else if arg == '--' {
+			options_done = true
+		} else if arg == '-' {
+			files << arg
+		} else if arg == '-n' || (arg.starts_with('-n') && arg.len > 2) {
+			mut value := ''
+			if arg == '-n' {
+				if i + 1 >= args.len {
+					return ToolResult{
+						output:    'tail: option requires an argument -- n\n'
+						exit_code: 1
+					}
 				}
-			}
-			i++
-			value := args[i]
-			if tail_all_digits(value) {
-				count = value.int()
-			} else if value.starts_with('-') {
-				return tail_unsupported(value)
+				i++
+				value = args[i]
 			} else {
+				value = arg[2..]
+			}
+			if value.starts_with('-') {
+				return tail_unsupported(value)
+			}
+			count = parse_count(value) or {
 				return ToolResult{
 					output:    "tail: invalid number of lines: '${value}'\n"
 					exit_code: 1
 				}
 			}
 		} else if arg.starts_with('-') && arg.len > 1 {
-			if tail_all_digits(arg[1..]) {
-				count = arg[1..].int()
+			if c := parse_count(arg[1..]) {
+				count = c
 			} else {
 				return tail_unsupported(arg)
 			}
@@ -110,19 +119,6 @@ fn tail_display_name(file string) string {
 		return 'standard input'
 	}
 	return file
-}
-
-// tail_all_digits reports whether s is a non-empty run of decimal digits.
-fn tail_all_digits(s string) bool {
-	if s == '' {
-		return false
-	}
-	for i in 0 .. s.len {
-		if s[i] < `0` || s[i] > `9` {
-			return false
-		}
-	}
-	return true
 }
 
 // tail_unsupported reports a flag the builtin deliberately does not implement.

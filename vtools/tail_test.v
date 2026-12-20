@@ -144,3 +144,55 @@ fn test_tail_dash_reads_stdin() {
 	assert res.exit_code == 0
 	assert res.output == ''
 }
+
+fn test_tail_attached_n() {
+	dir := tail_test_dir('tail_attached_n')
+	defer {
+		tail_test_cleanup(dir)
+	}
+	file := os.join_path(dir, 'abc.txt')
+	os.write_file(file, 'a\nb\nc\n') or { panic(err) }
+	res := tail(['-n2', file])
+	assert res.exit_code == 0
+	assert res.output == 'b\nc\n'
+}
+
+fn test_tail_double_dash_ends_options() {
+	dir := tail_test_dir('tail_dashdash')
+	defer {
+		tail_test_cleanup(dir)
+	}
+	file := os.join_path(dir, 'abc.txt')
+	os.write_file(file, 'a\nb\n') or { panic(err) }
+	assert tail(['--', file]).output == tail([file]).output
+}
+
+fn test_tail_invalid_number() {
+	res := tail(['-n', 'x'])
+	assert res.exit_code == 1
+	assert res.output == "tail: invalid number of lines: 'x'\n"
+}
+
+fn test_tail_missing_n_argument() {
+	res := tail(['-n'])
+	assert res.exit_code == 1
+	assert res.output == 'tail: option requires an argument -- n\n'
+}
+
+fn test_tail_huge_count_is_rejected() {
+	res := tail(['-n', '99999999999999999999999999'])
+	assert res.exit_code == 1
+	assert res.output == "tail: invalid number of lines: '99999999999999999999999999'\n"
+}
+
+fn test_tail_empty_file_prints_nothing() {
+	dir := tail_test_dir('tail_empty_file')
+	defer {
+		tail_test_cleanup(dir)
+	}
+	file := os.join_path(dir, 'empty.txt')
+	os.write_file(file, '') or { panic(err) }
+	res := tail([file])
+	assert res.exit_code == 0
+	assert res.output == ''
+}

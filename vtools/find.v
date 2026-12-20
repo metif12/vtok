@@ -16,10 +16,16 @@ pub fn find(args []string) ToolResult {
 	mut has_name := false
 	mut typ := ''
 	mut has_type := false
+	mut options_done := false
 	mut i := 0
 	for i < args.len {
 		arg := args[i]
-		if arg == '-name' || arg == '-type' {
+		if !options_done && arg == '--' {
+			options_done = true
+			i++
+			continue
+		}
+		if !options_done && (arg == '-name' || arg == '-type') {
 			if i + 1 >= args.len {
 				return ToolResult{
 					output:    "find: missing argument to '${arg}'\n"
@@ -43,7 +49,7 @@ pub fn find(args []string) ToolResult {
 			i += 2
 			continue
 		}
-		if arg.starts_with('-') || path_set {
+		if (!options_done && arg.starts_with('-')) || path_set {
 			return ToolResult{
 				output:    'find: unsupported argument ${arg} (this builtin supports [path] [-name PATTERN] [-type f|d])\n'
 				exit_code: 2
@@ -109,25 +115,31 @@ fn find_match(path string, pattern string, has_name bool, typ string, has_type b
 
 // find_glob matches text against a pattern where * matches any run of bytes
 // and ? matches exactly one byte. Everything else is a literal, case-sensitive
-// comparison.
+// comparison. It runs iteratively with one backtrack point, so a long text and
+// a pattern full of stars cannot overflow the stack.
 fn find_glob(pattern string, text string) bool {
-	if pattern == '' {
-		return text == ''
-	}
-	if pattern[0] == `*` {
-		if find_glob(pattern[1..], text) {
-			return true
+	mut p := 0
+	mut t := 0
+	mut star := -1
+	mut resume := 0
+	for t < text.len {
+		if p < pattern.len && (pattern[p] == `?` || pattern[p] == text[t]) {
+			p++
+			t++
+		} else if p < pattern.len && pattern[p] == `*` {
+			star = p
+			resume = t
+			p++
+		} else if star >= 0 {
+			resume++
+			t = resume
+			p = star + 1
+		} else {
+			return false
 		}
-		if text != '' {
-			return find_glob(pattern, text[1..])
-		}
-		return false
 	}
-	if text == '' {
-		return false
+	for p < pattern.len && pattern[p] == `*` {
+		p++
 	}
-	if pattern[0] == `?` || pattern[0] == text[0] {
-		return find_glob(pattern[1..], text[1..])
-	}
-	return false
+	return p == pattern.len
 }

@@ -97,9 +97,19 @@ fn fs_compress_ls(raw string, cmd string) string {
 	}
 	if !typed {
 		// A plain `ls` line carries no type, so any dir/file split would be a
-		// guess. Report the count and point at the full listing instead.
+		// guess. Keep the names, capped like the typed listing, and drop only
+		// the type labels. A listing that fits the cap is not worth rewriting.
+		if entries.len <= fs_ls_names_per_line {
+			return raw
+		}
 		noun := fs_count_label(entries.len, 'entry', 'entries')
-		result := 'ls: ${noun}\n[vtok] ${noun} hidden; vtok bypass ${cmd} for full output'
+		hidden := entries.len - fs_ls_names_per_line
+		mut names := []string{}
+		for i in 0 .. fs_ls_names_per_line {
+			names << entries[i].path
+		}
+		names_line := '  ' + names.join(' ') + ' ... ${hidden} more'
+		result := 'ls: ${noun}\n${names_line}\n[vtok] ${fs_count_label(hidden, 'entry', 'entries')} hidden; vtok bypass ${cmd} for full output'
 		if result.len >= raw.len {
 			return raw
 		}
@@ -152,7 +162,7 @@ fn fs_compress_ls(raw string, cmd string) string {
 	out << '${root_label} (${fs_count_label(fs_count_files(root_path, kids, dirs), 'file', 'files')})'
 	truncated := fs_render_ls_dir(root_path, 1, kids, dirs, sections, mut out)
 	if truncated > 0 {
-		out << '[vtok] ${truncated} entries hidden; vtok bypass ${cmd} for full output'
+		out << '[vtok] ${fs_count_label(truncated, 'entry', 'entries')} hidden; vtok bypass ${cmd} for full output'
 	}
 	result := out.join('\n')
 	if result.len >= raw.len {

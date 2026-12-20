@@ -108,3 +108,46 @@ fn test_ls_multiple_operands_header_directories() {
 	assert r.exit_code == 0
 	assert r.output == '${file}\n${base}:\na.txt\nb.txt\nsub\n'
 }
+
+fn test_ls_double_dash_ends_options() {
+	base := ls_fixture()
+	defer {
+		os.rmdir_all(base) or {}
+	}
+	assert ls(['--', base]).output == ls([base]).output
+}
+
+fn test_ls_file_operand_prints_itself() {
+	base := ls_fixture()
+	defer {
+		os.rmdir_all(base) or {}
+	}
+	file := os.join_path(base, 'a.txt')
+	r := ls([file])
+	assert r.exit_code == 0
+	assert r.output == '${file}\n'
+}
+
+fn test_ls_empty_directory_prints_nothing() {
+	base := os.join_path(os.vtmp_dir(), 'vtok_ls_empty_${os.getpid()}')
+	os.rmdir_all(base) or {}
+	os.mkdir_all(base) or { panic(err) }
+	defer {
+		os.rmdir_all(base) or {}
+	}
+	r := ls([base])
+	assert r.exit_code == 0
+	assert r.output == ''
+}
+
+fn test_ls_combined_flags() {
+	base := ls_fixture()
+	defer {
+		os.rmdir_all(base) or {}
+	}
+	r := ls(['-la', base])
+	assert r.exit_code == 0
+	assert r.output.contains('.hidden')
+	assert r.output.contains('a.txt')
+	assert r.output.contains(' sub')
+}

@@ -86,3 +86,43 @@ fn test_cat_without_files_reads_stdin() {
 	assert res.exit_code == 0
 	assert res.output.contains('No such file') == false
 }
+
+fn test_cat_double_dash_treats_options_as_files() {
+	res := cat(['--', '-z'])
+	assert res.exit_code == 1
+	assert res.output == 'cat: -z: No such file or directory\n'
+}
+
+fn test_cat_directory_reports_is_a_directory() {
+	dir := cat_test_dir('cat_dir')
+	defer {
+		cat_test_cleanup(dir)
+	}
+	res := cat([dir])
+	assert res.exit_code == 1
+	assert res.output == 'cat: ${dir}: Is a directory\n'
+}
+
+fn test_cat_numbers_empty_and_unterminated_lines() {
+	dir := cat_test_dir('cat_number_edges')
+	defer {
+		cat_test_cleanup(dir)
+	}
+	file := os.join_path(dir, 'a.txt')
+	os.write_file(file, 'a\n\nb') or { panic(err) }
+	res := cat(['-n', file])
+	assert res.exit_code == 0
+	assert res.output == '     1\ta\n     2\t\n     3\tb'
+}
+
+fn test_cat_empty_file_prints_nothing() {
+	dir := cat_test_dir('cat_empty')
+	defer {
+		cat_test_cleanup(dir)
+	}
+	file := os.join_path(dir, 'empty.txt')
+	os.write_file(file, '') or { panic(err) }
+	res := cat([file])
+	assert res.exit_code == 0
+	assert res.output == ''
+}

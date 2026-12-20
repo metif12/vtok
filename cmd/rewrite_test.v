@@ -47,3 +47,32 @@ fn test_split_command_keeps_windows_paths_on_windows() {
 		assert rewrite_command('.\\v.exe test .') or { '' } == 'vtok .\\v.exe test .'
 	}
 }
+
+fn test_split_command_rejects_unclosed_quote() {
+	for cmd in ['v test "unclosed', "git status 'unclosed"] {
+		_, simple := split_command(cmd)
+		assert !simple, 'expected ${cmd} to be rejected as incomplete'
+	}
+}
+
+fn test_split_command_rejects_multiple_commands_on_separate_lines() {
+	tokens, simple := split_command('v test\nrm -rf build')
+	assert !simple
+	assert tokens.len > 0
+	if r := rewrite_command('v test\nrm -rf build') {
+		assert false, 'unexpected rewrite: ${r}'
+	}
+}
+
+fn test_split_command_rejects_trailing_escape() {
+	$if !windows {
+		_, simple := split_command('v test foo\\')
+		assert !simple
+	}
+}
+
+fn test_split_command_keeps_quoted_separators() {
+	tokens, simple := split_command("grep 'a|b' file")
+	assert simple
+	assert tokens == ['grep', 'a|b', 'file']
+}

@@ -142,3 +142,37 @@ fn test_find_bad_type_exits_2() {
 	assert r.exit_code == 2
 	assert r.output == "find: unknown argument to -type: 'l'\n"
 }
+
+fn test_find_double_dash_ends_options() {
+	base := find_fixture()
+	defer {
+		os.rmdir_all(base) or {}
+	}
+	assert find(['--', base]).output == find([base]).output
+}
+
+fn test_find_missing_name_argument() {
+	r := find(['-name'])
+	assert r.exit_code == 2
+	assert r.output == "find: missing argument to '-name'\n"
+}
+
+fn test_find_file_start_path() {
+	base := find_fixture()
+	defer {
+		os.rmdir_all(base) or {}
+	}
+	file := os.join_path(base, 'a.txt')
+	r := find([file])
+	assert r.exit_code == 0
+	assert r.output == '${file}\n'
+}
+
+fn test_find_glob_long_text_is_safe() {
+	long := 'x'.repeat(200000)
+	assert find_glob('*needle', long + 'needle')
+	assert !find_glob('*needle', long)
+	assert find_glob('*' + '?'.repeat(10), long)
+	assert find_glob('', '')
+	assert !find_glob('', 'x')
+}
