@@ -52,6 +52,24 @@ Summary for all V _test.v files: 1 failed, 1 passed, 2 total. Elapsed time: 2232
 
 Failures stay; the passing file and progress noise collapse.
 
+## Install a release
+
+Linux and macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/metif12/vtok/main/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/metif12/vtok/main/install.ps1 | iex
+```
+
+Both scripts download the latest release into `~/.local/bin`
+(`VTOK_INSTALL_DIR` overrides it) and print the installed version. The macOS
+release is built on Apple silicon.
+
 ## Install from source
 
 Requires V 0.5.2 or newer (developed on 0.5.2; CI runs the latest V
