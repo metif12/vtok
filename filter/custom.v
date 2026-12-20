@@ -45,7 +45,7 @@ fn contains_any(lower string, needles []string) bool {
 }
 
 fn custom_compress(raw string, spec config.CustomFilterSpec, cmd string) string {
-	lines := raw.split_into_lines()
+	lines := custom_clean(raw, spec)
 	if lines.len == 0 {
 		return raw
 	}
@@ -76,14 +76,30 @@ fn custom_compress(raw string, spec config.CustomFilterSpec, cmd string) string 
 			hidden++
 		}
 	}
-	if hidden == 0 {
-		return raw
-	}
 	mut out := []string{}
 	for i, line in lines {
 		if keep[i] {
 			out << line
 		}
+	}
+	if spec.head > 0 && out.len > spec.head {
+		hidden += out.len - spec.head
+		out = out[..spec.head]
+	}
+	if spec.tail > 0 && out.len > spec.tail {
+		hidden += out.len - spec.tail
+		out = out[out.len - spec.tail..]
+	}
+	if spec.max_line > 0 {
+		mut cut := []string{}
+		for line in out {
+			short, _ := fs_cut_line(line, spec.max_line)
+			cut << short
+		}
+		out = cut.clone()
+	}
+	if hidden == 0 {
+		return raw
 	}
 	noun := if hidden == 1 { 'line' } else { 'lines' }
 	out << '[vtok] ${hidden} ${noun} hidden; vtok bypass ${cmd} for full output'
@@ -92,4 +108,40 @@ fn custom_compress(raw string, spec config.CustomFilterSpec, cmd string) string 
 		return raw
 	}
 	return result
+}
+
+// custom_clean applies the pre-processing stages: ANSI stripping and
+// consecutive-duplicate collapsing with a count.
+fn custom_clean(raw string, spec config.CustomFilterSpec) []string {
+	mut lines := raw.split_into_lines()
+	if spec.strip_ansi {
+		mut cleaned := []string{}
+		for line in lines {
+			cleaned << generic_strip_ansi(line).trim_right('\r')
+		}
+		lines = cleaned.clone()
+	}
+	if !spec.dedupe || lines.len == 0 {
+		return lines
+	}
+	mut deduped := []string{}
+	mut run := 1
+	for i in 1 .. lines.len {
+		if lines[i] == lines[i - 1] {
+			run++
+			continue
+		}
+		if run > 1 {
+			deduped << '${lines[i - 1]} (x${run})'
+		} else {
+			deduped << lines[i - 1]
+		}
+		run = 1
+	}
+	if run > 1 {
+		deduped << '${lines[lines.len - 1]} (x${run})'
+	} else {
+		deduped << lines[lines.len - 1]
+	}
+	return deduped
 }

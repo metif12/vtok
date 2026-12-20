@@ -16,11 +16,16 @@ pub const default_token_estimator = 'bytes/4'
 // string, and always kept when it contains any keep string.
 pub struct CustomFilterSpec {
 pub mut:
-	name      string
-	commands  []string
-	keep      []string
-	drop      []string
-	max_lines int = 40
+	name       string
+	commands   []string
+	keep       []string
+	drop       []string
+	max_lines  int = 40
+	strip_ansi bool
+	dedupe     bool
+	max_line   int
+	head       int
+	tail       int
 }
 
 // Config is the user's vtok settings, read from config.json in the data dir.

@@ -241,7 +241,12 @@ or invalid fields fall back to the defaults:
       "commands": ["mytool"],
       "keep": ["error", "failed"],
       "drop": ["progress", "downloading"],
-      "max_lines": 40
+      "max_lines": 40,
+      "strip_ansi": true,
+      "dedupe": true,
+      "max_line": 200,
+      "head": 0,
+      "tail": 0
     }
   ],
   "generic": true,
@@ -255,7 +260,12 @@ or invalid fields fall back to the defaults:
 A custom filter matches by command name, drops lines containing any `drop`
 string, always keeps lines containing a `keep` string, and caps the remaining
 lines at `max_lines`. Matching is literal and case-insensitive: there is no
-expression language. Custom filters run before the builtin ones and can be
+expression language.
+
+Optional stages run in this order: `strip_ansi` removes terminal control
+codes, `dedupe` collapses consecutive identical lines into `line (xN)`, then
+`head`/`tail` keep that many lines of the result and `max_line` cuts each one
+to that many bytes. Custom filters run before the builtin ones and can be
 switched off by name through `disabled_filters`.
 
 `vtok config` prints the effective settings and the path; `vtok config --init`

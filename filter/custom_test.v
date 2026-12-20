@@ -63,6 +63,62 @@ fn test_custom_filter_can_be_disabled() {
 	assert !wants(['mytool'])
 }
 
+fn test_custom_filter_stages() {
+	dir := custom_test_dir('stages')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	config.save(config.Config{
+		custom_filters: [config.CustomFilterSpec{
+			name:       'staged'
+			commands:   ['staged']
+			strip_ansi: true
+			dedupe:     true
+			max_line:   20
+			head:       3
+			max_lines:  100
+		}]
+	}) or { panic(err) }
+	mut raw := ''
+	for _ in 0 .. 10 {
+		raw += '\x1b[31mrepeat\x1b[0m\n'
+	}
+	raw += 'a_very_long_line_that_should_be_cut\n'
+	raw += 'short\n'
+	raw += 'another\n'
+	raw += 'last\n'
+	got := compress(['staged'], raw)
+	assert got.applied
+	assert !got.text.contains('\x1b')
+	assert got.text.contains('repeat (x10)')
+	assert got.text.contains('a_very_long_line_tha...')
+	assert !got.text.contains('another')
+	assert got.text.contains('vtok bypass staged')
+}
+
+fn test_custom_filter_tail_stage() {
+	dir := custom_test_dir('tail')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	config.save(config.Config{
+		custom_filters: [config.CustomFilterSpec{
+			name:     'last-only'
+			commands: ['lastonly']
+			tail:     2
+		}]
+	}) or { panic(err) }
+	mut raw := ''
+	for i in 0 .. 20 {
+		raw += 'row ${i}\n'
+	}
+	got := compress(['lastonly'], raw)
+	assert got.applied
+	assert got.text.contains('row 18')
+	assert got.text.contains('row 19')
+	assert !got.text.contains('row 17')
+}
+
 fn test_custom_filter_never_grows() {
 	dir := custom_test_dir('nogrow')
 	defer {
