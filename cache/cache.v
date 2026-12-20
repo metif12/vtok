@@ -24,19 +24,46 @@ pub fn dir() string {
 	return os.join_path(stats.data_dir(), 'outputs')
 }
 
-// normalize turns "42" or "000042" into the canonical six digit id. Anything
-// that is not a non-negative number gives ''.
+// normalize maps a user supplied id to its canonical form. A plain number is
+// a legacy id, zero padded to six digits; a time-pid id is kept as written.
+// Anything else gives ''.
 pub fn normalize(id string) string {
 	text := id.trim_space()
-	if text == '' || !text.bytes().all(it >= `0` && it <= `9`) {
+	if text == '' {
 		return ''
 	}
-	number := text.trim_left('0')
-	digits := if number == '' { '0' } else { number }
-	if digits.len >= 6 {
-		return digits
+	if text.bytes().all(it >= `0` && it <= `9`) {
+		number := text.trim_left('0')
+		digits := if number == '' { '0' } else { number }
+		if digits.len >= 6 {
+			return digits
+		}
+		return '0'.repeat(6 - digits.len) + digits
 	}
-	return '0'.repeat(6 - digits.len) + digits
+	parts := text.split('-')
+	if parts.len < 2 {
+		return ''
+	}
+	for part in parts {
+		if part == '' || !part.bytes().all(it >= `0` && it <= `9`) {
+			return ''
+		}
+	}
+	return text
+}
+
+// new_id returns an id no other running vtok can pick: millisecond time plus
+// the process id, with a counter suffix when this process already used that
+// pair. Two concurrent runs therefore cannot overwrite each other.
+fn new_id() string {
+	base := '${time.now().unix_milli()}-${os.getpid()}'
+	mut id := base
+	mut n := 1
+	for os.exists(entry_file(id)) {
+		id = '${base}-${n}'
+		n++
+	}
+	return id
 }
 
 fn entry_file(id string) string {
@@ -47,7 +74,8 @@ fn meta_file(id string) string {
 	return os.join_path(dir(), '${id}.json')
 }
 
-// ids returns every cached id, oldest first.
+// ids returns every cached id, oldest first: legacy numeric ids before the
+// time-pid ones, each group in its natural order.
 pub fn ids() []string {
 	entries := os.ls(dir()) or { return []string{} }
 	mut out := []string{}
@@ -60,7 +88,14 @@ pub fn ids() []string {
 			out << id
 		}
 	}
-	out.sort()
+	out.sort_with_compare(fn (a &string, b &string) int {
+		a_new := a.contains('-')
+		b_new := b.contains('-')
+		if a_new != b_new {
+			return if a_new { 1 } else { -1 }
+		}
+		return a.compare(b)
+	})
 	return out
 }
 
@@ -76,12 +111,7 @@ pub fn store_with(raw string, cmd string, max_entries int, max_bytes i64) !strin
 		return ''
 	}
 	os.mkdir_all(dir())!
-	existing := ids()
-	mut next := 1
-	if existing.len > 0 {
-		next = existing[existing.len - 1].int() + 1
-	}
-	id := normalize('${next}')
+	id := new_id()
 	os.write_file(entry_file(id), raw)!
 	meta := Entry{
 		id:   id

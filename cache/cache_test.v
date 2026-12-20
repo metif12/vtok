@@ -19,6 +19,10 @@ fn test_normalize() {
 	assert normalize('') == ''
 	assert normalize('abc') == ''
 	assert normalize('-1') == ''
+	assert normalize('1701234567890-4321') == '1701234567890-4321'
+	assert normalize('1701234567890-4321-2') == '1701234567890-4321-2'
+	assert normalize('12-') == ''
+	assert normalize('12-3x') == ''
 }
 
 fn test_store_read_and_latest() {
@@ -28,13 +32,13 @@ fn test_store_read_and_latest() {
 	}
 	first := store('one\n', 'cat a') or { panic(err) }
 	second := store('two\n', 'git status') or { panic(err) }
-	assert first == '000001'
-	assert second == '000002'
-	assert (read('1') or { panic('missing 1') }) == 'one\n'
-	assert (read('000002') or { panic('missing 2') }) == 'two\n'
+	assert first != ''
+	assert second != first
+	assert (read(first) or { panic('missing first') }) == 'one\n'
+	assert (read(second) or { panic('missing second') }) == 'two\n'
 	assert (latest() or { panic('missing latest') }) == 'two\n'
-	assert (latest_id() or { panic('missing latest id') }) == '000002'
-	assert ids() == ['000001', '000002']
+	assert (latest_id() or { panic('missing latest id') }) == second
+	assert ids() == [first, second]
 }
 
 fn test_store_empty_is_a_noop() {
@@ -67,14 +71,40 @@ fn test_prune_by_entries_and_bytes() {
 	defer {
 		os.rmdir_all(dir) or {}
 	}
+	mut stored := []string{}
 	for i in 1 .. 4 {
-		store('entry ${i}\n', 'cmd ${i}') or { panic(err) }
+		stored << store('entry ${i}\n', 'cmd ${i}') or { panic(err) }
 	}
 	prune(2, i64(1 << 30))
-	assert ids() == ['000002', '000003']
+	assert ids() == [stored[1], stored[2]]
 	// A byte budget smaller than one entry keeps only the newest.
 	prune(100, i64(5))
-	assert ids() == ['000003']
+	assert ids() == [stored[2]]
+}
+
+fn test_legacy_numeric_ids_still_read() {
+	dir := cache_test_dir('legacy')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	os.mkdir_all(dir) or { panic(err) }
+	legacy := os.join_path(dir, 'outputs', '000001.txt')
+	os.mkdir_all(os.dir(legacy)) or { panic(err) }
+	os.write_file(legacy, 'legacy\n') or { panic(err) }
+	assert (read('1') or { panic('missing legacy') }) == 'legacy\n'
+	assert (read('000001') or { panic('missing legacy') }) == 'legacy\n'
+}
+
+fn test_latest_prefers_new_ids_over_legacy() {
+	dir := cache_test_dir('latest_legacy')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	fresh := store('fresh\n', 'ls') or { panic(err) }
+	os.mkdir_all(os.join_path(dir, 'outputs')) or { panic(err) }
+	os.write_file(os.join_path(dir, 'outputs', '999999.txt'), 'old\n') or { panic(err) }
+	assert (latest() or { panic('missing latest') }) == 'fresh\n'
+	assert (latest_id() or { panic('missing latest id') }) == fresh
 }
 
 fn test_slice_lines() {
