@@ -58,6 +58,49 @@ fn test_render_session() {
 	assert lines[8].contains('80')
 }
 
+fn test_project_totals() {
+	records := [
+		Record{
+			cmd:    'ls'
+			filter: 'ls'
+			raw:    100
+			out:    20
+			cwd:    'C:\\a'
+		},
+		Record{
+			cmd:    'ls'
+			filter: 'ls'
+			raw:    100
+			out:    90
+			cwd:    'C:\\b'
+		},
+		Record{
+			cmd:    'cat'
+			filter: 'cat'
+			raw:    50
+			out:    10
+			cwd:    'C:\\a'
+		},
+		Record{
+			cmd:    'old'
+			filter: 'ls'
+			raw:    10
+			out:    5
+		},
+	]
+	projects := project_totals(records)
+	assert projects.len == 3
+	assert projects[0].project == 'C:\\a'
+	assert projects[0].count == 2
+	assert projects[0].raw == 150
+	assert projects[0].out == 30
+	assert projects[2].project == '(unknown)'
+	text := render_projects(projects)
+	assert text.contains('C:\\a')
+	assert text.contains('RUNS')
+	assert render_projects([]) == 'no records yet'
+}
+
 fn test_render_session_empty() {
 	text := render_session(session_summary([]))
 	assert text.contains('runs:     0')

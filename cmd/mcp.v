@@ -123,6 +123,57 @@ struct McpResourceReadResponse {
 	result  McpResourceReadResult
 }
 
+// McpPromptArgument describes one prompt argument.
+struct McpPromptArgument {
+	name        string
+	description string
+	required    bool
+}
+
+// McpPrompt describes one reusable prompt.
+struct McpPrompt {
+	name        string
+	description string
+	arguments   []McpPromptArgument
+}
+
+// McpPromptListResult is the prompts/list result.
+struct McpPromptListResult {
+	prompts []McpPrompt
+}
+
+// McpPromptListResponse answers prompts/list.
+struct McpPromptListResponse {
+	jsonrpc string
+	id      json2.Any
+	result  McpPromptListResult
+}
+
+// McpPromptMessageContent is the text of one prompt message.
+struct McpPromptMessageContent {
+	typ  string @[json: 'type']
+	text string
+}
+
+// McpPromptMessage is one message a prompt expands to.
+struct McpPromptMessage {
+	role    string
+	content McpPromptMessageContent
+}
+
+// McpPromptGetResult is the prompts/get result.
+struct McpPromptGetResult {
+	description string
+	messages    []McpPromptMessage
+}
+
+// McpPromptGetResponse answers prompts/get.
+struct McpPromptGetResponse {
+	jsonrpc string
+	id      json2.Any
+	result  McpPromptGetResult
+}
+
 // mcp_cmd serves newline-delimited JSON-RPC on stdin/stdout until EOF.
 pub fn mcp_cmd(_ []string) !int {
 	mut reader := io.new_buffered_reader(reader: os.stdin())
@@ -185,6 +236,12 @@ pub fn mcp_handle(line string) string {
 		'resources/read' {
 			return mcp_resources_read(id, params)
 		}
+		'prompts/list' {
+			return mcp_prompts_list(id)
+		}
+		'prompts/get' {
+			return mcp_prompts_get(id, params)
+		}
 		else {
 			return mcp_error_line(id, -32601, 'Method not found: ${method}')
 		}
@@ -229,6 +286,49 @@ fn mcp_resources_read(id json2.Any, params map[string]json2.Any) string {
 				uri:       uri
 				mime_type: 'text/plain'
 				text:      text
+			}]
+		}
+	})
+}
+
+// mcp_prompts_list serves the one built-in prompt.
+fn mcp_prompts_list(id json2.Any) string {
+	return json2.encode(McpPromptListResponse{
+		jsonrpc: '2.0'
+		id:      id
+		result:  McpPromptListResult{
+			prompts: [McpPrompt{
+				name:        'compress-command'
+				description: 'Ask vtok to compress the output of one command before it is read'
+				arguments:   [McpPromptArgument{
+					name:        'command'
+					description: 'The shell command whose output should be compressed'
+					required:    true
+				}]
+			}]
+		}
+	})
+}
+
+// mcp_prompts_get expands a prompt with its arguments.
+fn mcp_prompts_get(id json2.Any, params map[string]json2.Any) string {
+	name := (params['name'] or { json2.Any('') }).str()
+	if name != 'compress-command' {
+		return mcp_error_line(id, -32602, 'Unknown prompt: ${name}')
+	}
+	args := (params['arguments'] or { json2.Any(map[string]json2.Any{}) }).as_map()
+	command := (args['command'] or { json2.Any('') }).str()
+	return json2.encode(McpPromptGetResponse{
+		jsonrpc: '2.0'
+		id:      id
+		result:  McpPromptGetResult{
+			description: 'Compress one command output'
+			messages:    [McpPromptMessage{
+				role:    'user'
+				content: McpPromptMessageContent{
+					typ:  'text'
+					text: 'Run this through vtok and read only the compressed output: ${command}'
+				}
 			}]
 		}
 	})

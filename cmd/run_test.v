@@ -57,6 +57,7 @@ fn test_run_command_records_stats() {
 		assert records.len == 1
 		assert records[0].exit == 0
 		assert records[0].raw > 0
+		assert records[0].cwd != ''
 	})
 }
 

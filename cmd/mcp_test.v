@@ -131,6 +131,16 @@ fn test_mcp_resources_list_and_read() {
 	assert missing.contains('-32602')
 }
 
+fn test_mcp_prompts() {
+	list := mcp_handle('{"jsonrpc":"2.0","id":15,"method":"prompts/list"}')
+	assert list.contains('compress-command')
+	got := mcp_handle('{"jsonrpc":"2.0","id":16,"method":"prompts/get","params":{"name":"compress-command","arguments":{"command":"git status"}}}')
+	assert got.contains('git status')
+	assert got.contains('"role":"user"')
+	missing := mcp_handle('{"jsonrpc":"2.0","id":17,"method":"prompts/get","params":{"name":"nope"}}')
+	assert missing.contains('-32602')
+}
+
 fn test_mcp_unknown_tool() {
 	got := mcp_handle('{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"nope","arguments":{}}}')
 	assert got.contains('unknown tool')

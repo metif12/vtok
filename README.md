@@ -197,7 +197,8 @@ first. `stats.jsonl` rotates to `stats.jsonl.1` at 10 MB.
 A run_command result carries the compressed text and its exit code in
 `isError`; a failed tool call still answers, so the client is never blocked.
 Cached outputs are also exposed as resources (`vtok://recall/<id>`) through
-`resources/list` and `resources/read`.
+`resources/list` and `resources/read`, and a `compress-command` prompt is
+available through `prompts/list` and `prompts/get`.
 
 ## Configuration
 
@@ -245,8 +246,9 @@ vtok gain --json      # machine readable
 vtok gain --history   # recent runs (--history N, newest first)
 ```
 
-`vtok session` adds adoption: how many runs applied a filter, per filter, and
-`vtok discover` scans shell history for commands vtok could have compressed.
+`vtok session` adds adoption: how many runs applied a filter, per filter
+(`--projects` groups the same records by working directory), and `vtok
+discover` scans shell history for commands vtok could have compressed.
 
 The token column is an estimate from a byte ratio. The default is `bytes/4`;
 set `VTOK_TOKEN_ESTIMATOR=bytes/3` (code, CJK-heavy text) or `bytes/2`
@@ -269,8 +271,8 @@ set `VTOK_TOKEN_ESTIMATOR=bytes/3` (code, CJK-heavy text) or `bytes/2`
 - Only command output is counted: what the filter removed from stdout and
   stderr. The whole bill (system prompt, conversation history, tool overhead)
   is not measured, so savings are not the same as a smaller bill.
-- Each run records raw bytes, compressed bytes, filter label, exit code and
-  timestamp.
+- Each run records raw bytes, compressed bytes, filter label, exit code,
+  timestamp and working directory (the last one powers `session --projects`).
 
 ## Privacy
 

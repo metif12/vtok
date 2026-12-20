@@ -4,6 +4,7 @@ import cache
 import config
 import filter
 import json2
+import os
 import runner
 import stats
 import time
@@ -110,6 +111,7 @@ pub fn run_outcome(argv []string, opts RunOptions) !RunOutcome {
 		raw:    raw.len
 		out:    text.len
 		exit:   res.exit_code
+		cwd:    os.getwd()
 	}) or { eprintln('vtok: stats not recorded: ${err.msg()}') }
 	return RunOutcome{
 		exit:   res.exit_code

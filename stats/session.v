@@ -66,6 +66,56 @@ pub fn session_summary(records []Record) SessionSummary {
 	return s
 }
 
+// ProjectTotal aggregates one working directory.
+pub struct ProjectTotal {
+pub mut:
+	project string
+	count   int
+	raw     int
+	out     int
+}
+
+// project_totals groups records by working directory, largest saving first.
+pub fn project_totals(records []Record) []ProjectTotal {
+	mut by := map[string]int{}
+	mut totals := []ProjectTotal{}
+	for r in records {
+		key := if r.cwd == '' { '(unknown)' } else { r.cwd }
+		idx := by[key] or {
+			by[key] = totals.len
+			totals << ProjectTotal{
+				project: key
+			}
+			totals.len - 1
+		}
+		totals[idx].count++
+		totals[idx].raw += r.raw
+		totals[idx].out += r.out
+	}
+	totals.sort_with_compare(fn (a &ProjectTotal, b &ProjectTotal) int {
+		sa := a.raw - a.out
+		sb := b.raw - b.out
+		if sa != sb {
+			return sb - sa
+		}
+		return a.project.compare(b.project)
+	})
+	return totals
+}
+
+// render_projects formats the per-project table.
+pub fn render_projects(projects []ProjectTotal) string {
+	if projects.len == 0 {
+		return 'no records yet'
+	}
+	mut lines := []string{}
+	lines << '${pad_right('PROJECT', 40)} ${pad_left('RUNS', 6)} ${pad_left('RAW', 9)} ${pad_left('KEPT', 9)} ${pad_left('SAVED', 9)}'
+	for p in projects {
+		lines << '${pad_right(p.project, 40)} ${pad_left('${p.count}', 6)} ${pad_left('${p.raw}', 9)} ${pad_left('${p.out}', 9)} ${pad_left('${p.raw - p.out}', 9)}'
+	}
+	return lines.join('\n')
+}
+
 // render_session formats the adoption summary and the per-filter table.
 pub fn render_session(s SessionSummary) string {
 	mut lines := []string{}

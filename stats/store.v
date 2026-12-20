@@ -12,6 +12,7 @@ pub:
 	raw    int
 	out    int
 	exit   int
+	cwd    string
 }
 
 // max_stats_bytes caps stats.jsonl before it rotates to stats.jsonl.1, so the
