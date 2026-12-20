@@ -135,11 +135,12 @@ would not, so one shell hook works for any agent.
 | Family | Commands |
 | --- | --- |
 | V toolchain | `v test`, `v build`, `v -check`, `v vet`, `v fmt -verify` |
-| git | `status`, `diff`, `log`, `show` |
+| git | `status`, `diff`, `log`, `show`, `branch` |
 | tests / builds / lints | `cargo test`, `go test`, `pytest`, `jest`, `vitest`, `npm test`, `dotnet test`, `cargo build`, `tsc`, `cmake --build`, `eslint`, `ruff`, `cargo clippy`, `mypy`, `golangci-lint` |
 | tables | `docker ps` / `images`, `kubectl get` / `top`, `gh pr` / `issue` / `run list`, `ps` |
 | package managers | `npm` / `yarn` / `pnpm install`, `pip install`, `cargo install`, `dotnet restore`, `apt` / `brew install` |
 | structured output | `jq` (valid JSON is minified, losslessly) |
+| logs | `journalctl`, `dmesg`, `docker logs`, `kubectl logs` (duplicates collapse, debug chatter drops, errors stay) |
 | filesystem / search | `ls`, `grep` / `rg`, `cat` / `head` / `tail` |
 
 Everything else passes through, then the generic fallback compresses long

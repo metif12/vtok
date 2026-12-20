@@ -2,6 +2,7 @@ module filter
 
 const git_status_path_cap = 40
 const git_diff_hunk_cap = 60
+const git_branch_cap = 40
 
 // git_filters returns the filters for git commands.
 fn git_filters() []Filter {
@@ -10,6 +11,7 @@ fn git_filters() []Filter {
 	fs << GitLogFilter{}
 	fs << GitShowFilter{}
 	fs << GitDiffFilter{}
+	fs << GitBranchFilter{}
 	return fs
 }
 
@@ -425,6 +427,53 @@ pub fn (f GitShowFilter) matches(argv []string) bool {
 // compress keeps the commit line, author and subject, then the changed lines.
 pub fn (f GitShowFilter) compress(raw string, argv []string) !string {
 	return git_compress_show(raw, command_text(argv))
+}
+
+// GitBranchFilter caps a long `git branch` list but always keeps the current
+// branch, marked with `*`.
+pub struct GitBranchFilter {}
+
+// label returns the short filter name recorded in stats.
+pub fn (f GitBranchFilter) label() string {
+	return 'git-branch'
+}
+
+// matches reports whether argv is `git branch`.
+pub fn (f GitBranchFilter) matches(argv []string) bool {
+	return command_name(argv) == 'git' && git_subcommand(argv) == 'branch'
+}
+
+// compress keeps the first branches and the current one.
+pub fn (f GitBranchFilter) compress(raw string, argv []string) !string {
+	return git_compress_branch(raw, command_text(argv))
+}
+
+fn git_compress_branch(raw string, cmd string) string {
+	lines := raw.split_into_lines()
+	if lines.len == 0 {
+		return raw
+	}
+	mut out := []string{}
+	mut hidden := 0
+	for line in lines {
+		if line.trim_space() == '' {
+			continue
+		}
+		if out.len >= git_branch_cap && !line.starts_with('* ') {
+			hidden++
+			continue
+		}
+		out << line
+	}
+	if hidden == 0 {
+		return raw
+	}
+	out << '[vtok] ${hidden} branches hidden; vtok bypass ${cmd} for full output'
+	result := out.join('\n')
+	if result.len >= raw.len {
+		return raw
+	}
+	return result
 }
 
 fn git_compress_show(raw string, cmd string) string {
