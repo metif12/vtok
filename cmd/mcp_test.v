@@ -17,6 +17,8 @@ fn test_mcp_initialize() {
 	got := mcp_handle('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}')
 	assert got.contains('"protocolVersion":"2025-06-18"')
 	assert got.contains('"tools"')
+	assert got.contains('"resources"')
+	assert got.contains('"prompts"')
 	assert got.contains('"name":"vtok"')
 	assert got.contains('"id":1')
 }

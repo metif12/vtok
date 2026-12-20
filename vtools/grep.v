@@ -15,15 +15,20 @@ pub fn grep(args []string) ToolResult {
 	mut invert := false
 	mut count_only := false
 	mut recursive := false
-	mut i := 0
-	for i < args.len {
-		arg := args[i]
+	mut positional := []string{}
+	mut options_done := false
+	for arg in args {
+		if options_done {
+			positional << arg
+			continue
+		}
 		if arg == '--' {
-			i++
-			break
+			options_done = true
+			continue
 		}
 		if arg == '-' || !arg.starts_with('-') {
-			break
+			positional << arg
+			continue
 		}
 		for ch in arg[1..] {
 			if ch == u8(`i`) {
@@ -43,17 +48,15 @@ pub fn grep(args []string) ToolResult {
 				}
 			}
 		}
-		i++
 	}
-	if i >= args.len {
+	if positional.len == 0 {
 		return ToolResult{
 			output:    'grep: usage: grep [-i] [-n] [-v] [-c] [-r] PATTERN [path...] (PATTERN is literal, not a regex)\n'
 			exit_code: 2
 		}
 	}
-	pattern := args[i]
-	start := i + 1
-	mut paths := args[start..].clone()
+	pattern := positional[0]
+	mut paths := positional[1..].clone()
 	if paths.len == 0 {
 		paths = ['-']
 	}

@@ -354,7 +354,9 @@ fn mcp_initialize(id json2.Any, params map[string]json2.Any) string {
 		result:  McpInitResult{
 			protocol_version: protocol
 			capabilities:     map[string]json2.Any{
-				'tools': json2.Any(map[string]json2.Any{})
+				'tools':     json2.Any(map[string]json2.Any{})
+				'resources': json2.Any(map[string]json2.Any{})
+				'prompts':   json2.Any(map[string]json2.Any{})
 			}
 			server_info:      McpServerInfo{
 				name:    'vtok'

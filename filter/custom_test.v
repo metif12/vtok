@@ -19,7 +19,7 @@ fn test_custom_filter_compresses_and_matches() {
 	config.save(config.Config{
 		custom_filters: [config.CustomFilterSpec{
 			name:      'my-tool'
-			commands:  ['mytool']
+			commands:  ['MyTool']
 			keep:      ['error']
 			drop:      ['progress']
 			max_lines: 3

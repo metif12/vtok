@@ -101,8 +101,7 @@ fn read_error(message string, code int) ReadOutcome {
 
 // read_is_binary reports whether the first block of content has a NUL byte.
 fn read_is_binary(content string) bool {
-	limit := if content.len > 8000 { 8000 } else { content.len }
-	for i in 0 .. limit {
+	for i in 0 .. content.len {
 		if content[i] == 0 {
 			return true
 		}
@@ -361,6 +360,9 @@ fn read_window(content string, path string) string {
 	mut text := out.join('\n')
 	if content.ends_with('\n') {
 		text += '\n'
+	}
+	if text.len >= content.len {
+		return content
 	}
 	return text
 }

@@ -21,8 +21,21 @@ pub fn (f JsonFilter) matches(argv []string) bool {
 }
 
 // compress minifies valid JSON; invalid or already-minimal text is returned
-// unchanged.
-pub fn (f JsonFilter) compress(raw string, _argv []string) !string {
+// unchanged. Raw output modes are left alone: their bytes are not JSON.
+pub fn (f JsonFilter) compress(raw string, argv []string) !string {
+	for i in 1 .. argv.len {
+		arg := argv[i]
+		if arg == '--raw-output' || arg == '--join-output' {
+			return raw
+		}
+		if arg.starts_with('-') && !arg.starts_with('--') {
+			for ch in arg[1..] {
+				if ch == `r` || ch == `j` {
+					return raw
+				}
+			}
+		}
+	}
 	return json_minify(raw)
 }
 

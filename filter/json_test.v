@@ -20,6 +20,14 @@ fn test_json_leaves_minified_alone() {
 	assert json_minify(raw) == raw
 }
 
+fn test_json_raw_output_is_not_minified() {
+	raw := '{"a": 1}\n'
+	assert JsonFilter{}.compress(raw, ['jq', '.'])! == '{"a":1}\n'
+	assert JsonFilter{}.compress(raw, ['jq', '-r', '.'])! == raw
+	assert JsonFilter{}.compress(raw, ['jq', '-rc', '.'])! == raw
+	assert JsonFilter{}.compress(raw, ['jq', '--raw-output', '.'])! == raw
+}
+
 fn test_json_matches_jq() {
 	assert JsonFilter{}.matches(['jq', '.'])
 	assert JsonFilter{}.matches(['C:\\bin\\jq.exe', '-c'])

@@ -61,6 +61,11 @@ fn test_grep_flags() {
 	multi := grep(['beta', file, other])
 	assert multi.output == '${file}:beta\n${file}:beta two\n${other}:beta other\n'
 	assert multi.exit_code == 0
+
+	// Options after the pattern are still options, like GNU getopt.
+	permuted := grep(['beta', file, '-n'])
+	assert permuted.output == '2:beta\n4:beta two\n'
+	assert permuted.exit_code == 0
 }
 
 fn test_grep_recursive_and_directory() {

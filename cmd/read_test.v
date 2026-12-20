@@ -245,6 +245,34 @@ fn test_read_minifies_json() {
 	assert got.text == '{"a":[1,2]}'
 }
 
+fn test_read_refuses_binary_late_in_the_file() {
+	dir := read_test_dir('late_binary')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	path := os.join_path(dir, 'blob.bin')
+	os.write_file(path, 'x'.repeat(9000) + '\x00tail') or { panic(err) }
+
+	got := read_render([path])
+	assert got.code == 1
+	assert got.error
+	assert got.text.contains('binary file')
+}
+
+fn test_read_window_never_grows() {
+	dir := read_test_dir('window_guard')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	path := os.join_path(dir, 'blank.txt')
+	content := '\n'.repeat(141)
+	os.write_file(path, content) or { panic(err) }
+
+	got := read_render([path])
+	assert got.code == 0
+	assert got.text == content
+}
+
 fn test_read_invalid_json_falls_back_to_the_window() {
 	dir := read_test_dir('bad_json')
 	defer {

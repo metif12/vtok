@@ -19,7 +19,14 @@ pub fn (f CustomFilter) matches(argv []string) bool {
 	if argv.len == 0 {
 		return false
 	}
-	return command_name(argv) in f.spec.commands
+	// Windows command names are case-insensitive, so compare lowered.
+	name := command_name(argv).to_lower()
+	for allowed in f.spec.commands {
+		if allowed.to_lower() == name {
+			return true
+		}
+	}
+	return false
 }
 
 // compress drops noise, keeps signal and caps the rest.
