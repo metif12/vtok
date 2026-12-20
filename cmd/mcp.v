@@ -174,8 +174,19 @@ struct McpPromptGetResponse {
 	result  McpPromptGetResult
 }
 
-// mcp_cmd serves newline-delimited JSON-RPC on stdin/stdout until EOF.
-pub fn mcp_cmd(_ []string) !int {
+// mcp_cmd serves MCP over stdio by default, or over HTTP with --http.
+pub fn mcp_cmd(args []string) !int {
+	if args.len > 0 && args[0] == '--http' {
+		return mcp_http_cmd(args[1..])!
+	}
+	if args.len > 0 && (args[0] == '-h' || args[0] == '--help') {
+		mcp_help()
+		return 0
+	}
+	if args.len > 0 {
+		eprintln("vtok mcp: unknown option '${args[0]}'")
+		return 2
+	}
 	mut reader := io.new_buffered_reader(reader: os.stdin())
 	for {
 		line := reader.read_line() or { break }
@@ -188,6 +199,13 @@ pub fn mcp_cmd(_ []string) !int {
 		}
 	}
 	return 0
+}
+
+fn mcp_help() {
+	println('usage: vtok mcp [--http [ADDR]]')
+	println('')
+	println('Serves MCP over stdio by default, or over Streamable HTTP')
+	println('(POST /mcp, JSON responses) on 127.0.0.1:8080 with --http.')
 }
 
 // mcp_handle answers one request line. Notifications get '' because the
