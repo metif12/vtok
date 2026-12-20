@@ -44,9 +44,9 @@ pub fn command_name(argv []string) string {
 	return name
 }
 
-// wants reports whether any registered filter handles argv.
+// wants reports whether any enabled filter handles argv.
 pub fn wants(argv []string) bool {
-	for f in all() {
+	for f in enabled_filters() {
 		if f.matches(argv) {
 			return true
 		}

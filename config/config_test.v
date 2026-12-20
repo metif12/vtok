@@ -53,6 +53,35 @@ fn test_normalized_replaces_invalid_values() {
 	assert cfg.cache_bytes == default_cache_bytes
 }
 
+fn test_custom_filters_roundtrip_and_validation() {
+	dir := config_test_dir('custom')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	save(Config{
+		custom_filters: [
+			CustomFilterSpec{
+				name:      'my-tool'
+				commands:  ['mytool']
+				keep:      ['error']
+				drop:      ['progress']
+				max_lines: 5
+			},
+			CustomFilterSpec{
+				name:     ''
+				commands: ['x']
+			},
+			CustomFilterSpec{
+				name: 'no-commands'
+			},
+		]
+	})!
+	got := load()
+	assert got.custom_filters.len == 1
+	assert got.custom_filters[0].name == 'my-tool'
+	assert got.custom_filters[0].max_lines == 5
+}
+
 fn test_invalid_json_falls_back_to_defaults() {
 	dir := config_test_dir('invalid')
 	defer {

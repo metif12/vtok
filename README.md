@@ -207,6 +207,15 @@ or invalid fields fall back to the defaults:
 ```json
 {
   "disabled_filters": ["ls"],
+  "custom_filters": [
+    {
+      "name": "my-tool",
+      "commands": ["mytool"],
+      "keep": ["error", "failed"],
+      "drop": ["progress", "downloading"],
+      "max_lines": 40
+    }
+  ],
   "generic": true,
   "cache_entries": 100,
   "cache_bytes": 67108864,
@@ -214,6 +223,12 @@ or invalid fields fall back to the defaults:
   "token_estimator": "bytes/4"
 }
 ```
+
+A custom filter matches by command name, drops lines containing any `drop`
+string, always keeps lines containing a `keep` string, and caps the remaining
+lines at `max_lines`. Matching is literal and case-insensitive: there is no
+expression language. Custom filters run before the builtin ones and can be
+switched off by name through `disabled_filters`.
 
 `vtok config` prints the effective settings and the path; `vtok config --init`
 writes the defaults.

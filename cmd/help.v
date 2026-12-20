@@ -13,6 +13,7 @@ pub fn help() {
 	println('  vtok session [--json]     show how often each filter applied')
 	println('  vtok discover [--file P]  find compressible commands in shell history')
 	println('  vtok config [--json]      show settings (--init writes the defaults)')
+	println('  vtok completion <shell>   print bash, zsh, fish or PowerShell completion')
 	println('  vtok --json <command>     run and print a JSON envelope')
 	println('  vtok gain [options]       show what vtok saved')
 	println('  vtok init [options]       install an agent hook')

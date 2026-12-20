@@ -15,17 +15,31 @@ pub fn compress(argv []string, raw string) Compressed {
 	return compress_exit(argv, raw, 0)
 }
 
-// compress_exit is compress with the command's exit code available to filters
-// that implement ExitAware.
-pub fn compress_exit(argv []string, raw string, exit_code int) Compressed {
+// enabled_filters returns the registered filters plus the user's custom ones,
+// minus everything disabled in config. Custom filters run first so a user
+// definition can override a builtin.
+fn enabled_filters() []Filter {
 	cfg := config.load()
 	mut enabled := []Filter{}
+	for spec in cfg.custom_filters {
+		if !cfg.disabled(spec.name) {
+			enabled << CustomFilter{
+				spec: spec
+			}
+		}
+	}
 	for f in all() {
 		if !cfg.disabled(f.label()) {
 			enabled << f
 		}
 	}
-	return compress_with_exit(enabled, argv, raw, exit_code)
+	return enabled
+}
+
+// compress_exit is compress with the command's exit code available to filters
+// that implement ExitAware.
+pub fn compress_exit(argv []string, raw string, exit_code int) Compressed {
+	return compress_with_exit(enabled_filters(), argv, raw, exit_code)
 }
 
 // compress_with applies the first matching filter of fs under the guard: a

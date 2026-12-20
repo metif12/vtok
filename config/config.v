@@ -11,10 +11,23 @@ pub const default_cache_bytes = i64(64 * 1024 * 1024)
 pub const default_max_ls_names = 10
 pub const default_token_estimator = 'bytes/4'
 
+// CustomFilterSpec declares one user-defined output filter. Matching is
+// literal and case-insensitive: a line is dropped when it contains any drop
+// string, and always kept when it contains any keep string.
+pub struct CustomFilterSpec {
+pub mut:
+	name      string
+	commands  []string
+	keep      []string
+	drop      []string
+	max_lines int = 40
+}
+
 // Config is the user's vtok settings, read from config.json in the data dir.
 pub struct Config {
 pub mut:
 	disabled_filters []string
+	custom_filters   []CustomFilterSpec
 	generic          bool   = true
 	cache_entries    int    = default_cache_entries
 	cache_bytes      i64    = default_cache_bytes
@@ -50,6 +63,18 @@ pub fn (c Config) normalized() Config {
 	if out.token_estimator.trim_space() == '' {
 		out.token_estimator = default_token_estimator
 	}
+	mut specs := []CustomFilterSpec{}
+	for spec in out.custom_filters {
+		mut s := spec
+		if s.name.trim_space() == '' || s.commands.len == 0 {
+			continue
+		}
+		if s.max_lines <= 0 {
+			s.max_lines = 40
+		}
+		specs << s
+	}
+	out.custom_filters = specs
 	return out
 }
 
