@@ -139,7 +139,9 @@ vtok init --force        # overwrite a differing plugin
 ```
 
 The plugin rewrites only command families vtok has a filter for, and leaves
-everything else as typed. It does not inspect OpenCode's permission rules: a
+everything else as typed. Compound lines are rewritten one safe segment at a
+time: `cd src && v test` becomes `cd src && vtok v test`, while subshells and
+command substitutions are left alone. It does not inspect OpenCode's permission rules: a
 rewrite changes the command string those rules match against. If you rely on
 rules that target these commands, add matching rules for the `vtok` form, or
 set `VTOK_DISABLED=1` to switch rewriting off.

@@ -26,11 +26,32 @@ fn test_rewrite_prefixes_known_commands() {
 }
 
 fn test_rewrite_leaves_everything_else_alone() {
-	for cmd in ['rm -rf build', 'v test | head', 'vtok v test', '', 'cd src && v test'] {
+	for cmd in ['rm -rf build', 'vtok v test', '', 'echo $(whoami)'] {
 		if r := rewrite_command(cmd) {
 			assert false, 'unexpected rewrite of "${cmd}": ${r}'
 		}
 	}
+}
+
+fn test_rewrite_compound_commands_per_segment() {
+	assert rewrite_command('cd src && v test') or { '' } == 'cd src && vtok v test'
+	assert rewrite_command('git status; ls -la') or { '' } == 'vtok git status; vtok ls -la'
+	assert rewrite_command('v test | head') or { '' } == 'vtok v test | vtok head'
+	assert rewrite_command('rm -rf build && v build .') or { '' } == 'rm -rf build && vtok v build .'
+	assert rewrite_command('v test 2>&1 | tail') or { '' } == 'v test 2>&1 | vtok tail'
+	assert rewrite_command('vtok v test && v build') or { '' } == 'vtok v test && vtok v build'
+}
+
+fn test_rewrite_compound_rejects_unsafe_lines() {
+	for cmd in ['echo $(whoami)', '(v test)', 'v test `whoami`', 'v test "unclosed'] {
+		if r := rewrite_command(cmd) {
+			assert false, 'unexpected rewrite of ${cmd}: ${r}'
+		}
+	}
+}
+
+fn test_rewrite_segments_preserve_spacing() {
+	assert rewrite_command('v test  &&  git status') or { '' } == 'vtok v test  &&  vtok git status'
 }
 
 fn test_rewrite_git_global_options() {
@@ -55,13 +76,12 @@ fn test_split_command_rejects_unclosed_quote() {
 	}
 }
 
-fn test_split_command_rejects_multiple_commands_on_separate_lines() {
+fn test_rewrite_multiple_commands_on_separate_lines() {
 	tokens, simple := split_command('v test\nrm -rf build')
 	assert !simple
 	assert tokens.len > 0
-	if r := rewrite_command('v test\nrm -rf build') {
-		assert false, 'unexpected rewrite: ${r}'
-	}
+	// Only the compressible first line is prefixed; the second stays as typed.
+	assert rewrite_command('v test\nrm -rf build') or { '' } == 'vtok v test\nrm -rf build'
 }
 
 fn test_split_command_rejects_trailing_escape() {
