@@ -10,6 +10,15 @@ fn test_cli_matches() {
 	assert CliFilter{ kind: .lint, name: 'lint' }.matches(['cargo', 'clippy'])
 	assert CliFilter{ kind: .lint, name: 'lint' }.matches(['eslint', '.'])
 	assert !CliFilter{ kind: .lint, name: 'lint' }.matches(['ls'])
+	assert CliFilter{ kind: .test, name: 'tests' }.matches(['make', 'test'])
+	assert CliFilter{ kind: .test, name: 'tests' }.matches(['zig', 'build', 'test'])
+	assert CliFilter{ kind: .test, name: 'tests' }.matches(['swift', 'test'])
+	assert CliFilter{ kind: .build, name: 'build' }.matches(['make'])
+	assert CliFilter{ kind: .build, name: 'build' }.matches(['ninja'])
+	assert CliFilter{ kind: .build, name: 'build' }.matches(['zig', 'build'])
+	assert CliFilter{ kind: .lint, name: 'lint' }.matches(['black', '--check', '.'])
+	assert CliFilter{ kind: .install, name: 'install' }.matches(['poetry', 'install'])
+	assert !CliFilter{ kind: .build, name: 'build' }.matches(['rm', '-rf'])
 }
 
 fn test_cli_short_output_is_left_alone() {

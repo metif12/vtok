@@ -196,10 +196,10 @@ Compressed runs keep their raw output, so nothing is hidden for good:
 - When the recall hint still leaves the output smaller than the raw text,
   vtok appends `[vtok] full output cached: vtok recall N`.
 - `vtok read file.v` keeps declarations and drops function bodies. Python
-  (by indentation), Go, Rust, JavaScript and TypeScript (by recognized
-  function keywords) get the same treatment; JSON is minified; other text
-  keeps a head and tail window. `--full` prints every byte, `--lines` a range.
-  Binary files are refused.
+  (by indentation), Go, Rust, JavaScript, TypeScript, Java, C# and Kotlin (by
+  recognized function keywords) get the same treatment; JSON is minified;
+  other text keeps a head and tail window. `--full` prints every byte,
+  `--lines` a range. Binary files are refused.
 
 The cache is bounded (100 entries and 64 MB by default) and pruned oldest
 first. `stats.jsonl` rotates to `stats.jsonl.1` at 10 MB.

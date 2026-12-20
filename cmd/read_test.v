@@ -203,6 +203,35 @@ fn test_read_summarizes_go_bodies_away() {
 	assert got.text.len < source.len
 }
 
+fn test_read_summarizes_java_bodies_away() {
+	dir := read_test_dir('java')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	path := os.join_path(dir, 'Greeter.java')
+	mut source := 'package demo;\n\npublic class Greeter {\n    private String name;\n\n    public Greeter(String name) {\n'
+	for i in 0 .. 20 {
+		source += '        this.name = name + "${i}";\n'
+	}
+	source += '    }\n\n    public String greet() {\n'
+	for i in 0 .. 20 {
+		source += '        System.out.println(this.name);\n'
+	}
+	source += '        return this.name;\n    }\n}\n'
+	os.write_file(path, source) or { panic(err) }
+
+	got := read_render([path])
+	assert got.code == 0
+	assert got.text.contains('public class Greeter {')
+	assert got.text.contains('private String name;')
+	assert got.text.contains('public Greeter(String name) {')
+	assert got.text.contains('public String greet() {')
+	assert !got.text.contains('System.out.println')
+	assert !got.text.contains('this.name = name')
+	assert got.text.contains('body lines omitted')
+	assert got.text.len < source.len
+}
+
 fn test_read_minifies_json() {
 	dir := read_test_dir('json')
 	defer {

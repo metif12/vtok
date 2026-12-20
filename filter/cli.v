@@ -44,7 +44,7 @@ pub fn (f CliFilter) matches(argv []string) bool {
 		.test { return cli_matches_test(name, sub, argv) }
 		.build { return cli_matches_build(name, sub, argv) }
 		.lint { return cli_matches_lint(name, sub, argv) }
-		.install { return cli_matches_install(name, sub) }
+		.install { return cli_matches_install(name, sub, argv) }
 	}
 }
 
@@ -81,10 +81,10 @@ fn cli_has_word(argv []string, word string) bool {
 }
 
 fn cli_matches_test(name string, sub string, argv []string) bool {
-	if name in ['pytest', 'py.test', 'jest', 'vitest', 'mocha', 'phpunit', 'ctest'] {
+	if name in ['pytest', 'py.test', 'jest', 'vitest', 'mocha', 'phpunit', 'ctest', 'rspec', 'minitest'] {
 		return true
 	}
-	if name == 'bun' {
+	if name in ['bun', 'deno'] {
 		return sub == 'test'
 	}
 	if name == 'npx' {
@@ -93,11 +93,20 @@ fn cli_matches_test(name string, sub string, argv []string) bool {
 	if name in ['npm', 'yarn', 'pnpm'] {
 		return sub == 'test' || (sub == 'run' && cli_has_word(argv, 'test'))
 	}
-	if name in ['cargo', 'go', 'dotnet', 'gradle', 'gradlew', 'mvn', 'mvnw', 'zig'] {
+	if name in ['cargo', 'go', 'dotnet', 'gradle', 'gradlew', 'mvn', 'mvnw'] {
+		return sub == 'test'
+	}
+	if name == 'zig' {
+		return sub == 'test' || (sub == 'build' && cli_has_word(argv, 'test'))
+	}
+	if name in ['swift', 'mix', 'stack', 'cabal', 'dune', 'bazel', 'bazelisk'] {
 		return sub == 'test'
 	}
 	if name == 'make' {
 		return sub == 'test' || sub == 'check'
+	}
+	if name == 'xcodebuild' {
+		return cli_has_word(argv, 'test')
 	}
 	return false
 }
@@ -118,15 +127,21 @@ fn cli_matches_build(name string, sub string, argv []string) bool {
 	if name in ['npm', 'yarn', 'pnpm'] {
 		return sub == 'build' || (sub == 'run' && cli_has_word(argv, 'build'))
 	}
-	if name == 'make' {
+	if name in ['make', 'ninja', 'bazel', 'bazelisk'] {
+		return sub == '' || sub == 'build'
+	}
+	if name == 'swift' {
 		return sub == 'build'
+	}
+	if name == 'mix' {
+		return sub == 'compile'
 	}
 	return false
 }
 
 fn cli_matches_lint(name string, sub string, argv []string) bool {
 	if name in ['eslint', 'ruff', 'mypy', 'pylint', 'golangci-lint', 'staticcheck', 'shellcheck',
-		'stylelint', 'rubocop'] {
+		'stylelint', 'rubocop', 'black', 'isort', 'prettier', 'gofmt', 'shfmt', 'ktlint', 'swiftlint'] {
 		return true
 	}
 	if name == 'cargo' {
@@ -144,7 +159,7 @@ fn cli_matches_lint(name string, sub string, argv []string) bool {
 	return false
 }
 
-fn cli_matches_install(name string, sub string) bool {
+fn cli_matches_install(name string, sub string, argv []string) bool {
 	if name in ['npm', 'yarn', 'pnpm'] {
 		return sub in ['install', 'i', 'add', 'ci']
 	}
@@ -156,6 +171,15 @@ fn cli_matches_install(name string, sub string) bool {
 	}
 	if name in ['apt', 'apt-get', 'brew', 'dnf', 'pacman', 'zypper'] {
 		return sub == 'install'
+	}
+	if name == 'bun' {
+		return sub in ['install', 'add']
+	}
+	if name == 'uv' {
+		return cli_has_word(argv, 'install') || sub == 'sync'
+	}
+	if name in ['poetry', 'conda', 'nuget', 'gem', 'composer'] {
+		return sub in ['install', 'add', 'require', 'sync']
 	}
 	return false
 }

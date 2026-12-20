@@ -254,15 +254,33 @@ fn read_summarize_py(content string) string {
 fn read_is_brace_lang(path string) bool {
 	return path.ends_with('.go') || path.ends_with('.rs') || path.ends_with('.js')
 		|| path.ends_with('.ts') || path.ends_with('.jsx') || path.ends_with('.tsx')
+		|| path.ends_with('.java') || path.ends_with('.cs') || path.ends_with('.kt')
 }
 
 // read_is_brace_fn reports whether a trimmed line opens a function.
 fn read_is_brace_fn(line string) bool {
-	return line.starts_with('func ') || line.starts_with('fn ')
+	if line.starts_with('func ') || line.starts_with('fn ')
 		|| line.starts_with('pub fn ') || line.starts_with('async fn ')
 		|| line.starts_with('pub async fn ') || line.starts_with('function ')
 		|| line.starts_with('export function ') || line.starts_with('async function ')
 		|| line.starts_with('export async function ') || line.contains(' => {')
+		|| line.starts_with('fun ') {
+		return true
+	}
+	// Java, C# and Kotlin methods: a visibility or modifier keyword, a
+	// parameter list and an opening brace. Control flow is excluded by name.
+	if !line.ends_with('{') || !line.contains('(') {
+		return false
+	}
+	for prefix in ['if ', 'for ', 'while ', 'switch ', 'catch ', 'else '] {
+		if line.starts_with(prefix) {
+			return false
+		}
+	}
+	return line.starts_with('public ') || line.starts_with('private ')
+		|| line.starts_with('protected ') || line.starts_with('internal ')
+		|| line.starts_with('static ') || line.starts_with('override ')
+		|| line.starts_with('async ')
 }
 
 // read_summarize_braces keeps declarations and drops recognized function
