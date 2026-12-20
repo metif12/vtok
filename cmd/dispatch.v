@@ -21,6 +21,7 @@ pub fn dispatch(args []string) !int {
 		'discover' { return discover_cmd(args[1..])! }
 		'config' { return config_cmd(args[1..])! }
 		'completion' { return completion_cmd(args[1..])! }
+		'benchmark' { return benchmark_cmd(args[1..])! }
 		'--json' { return run_command_with(args[1..], RunOptions{ json: true })! }
 		'bypass' { return run_command(args[1..], true)! }
 		'help', '--help', '-h' {

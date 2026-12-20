@@ -98,6 +98,8 @@ vtok version
 | `vtok session [--json]` | How often each filter applied |
 | `vtok discover` | Compressible commands in shell history |
 | `vtok config [--json]` | Show settings (`--init` writes defaults) |
+| `vtok completion <shell>` | Print bash, zsh, fish or PowerShell completion |
+| `vtok benchmark [--json]` | Compression ratios of the golden corpus |
 | `vtok init [options]` | Install an agent hook or print a rules snippet |
 | `vtok tools` | List the builtin tools |
 | `vtok --builtin <tool>` | Force a builtin instead of the real executable |
