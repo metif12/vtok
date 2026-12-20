@@ -22,6 +22,18 @@ fn test_named_estimators() {
 	assert estimator_from_name('nonsense').name() == 'bytes/4'
 }
 
+fn test_render_uses_the_given_estimator() {
+	s := summarize([Record{
+		cmd:    'ls'
+		filter: 'ls'
+		raw:    40
+		out:    30
+	}])
+	text := render_summary_with(s, BytesPerTwo{})
+	assert text.contains('(bytes/2)')
+	assert text.contains('~15 kept')
+}
+
 fn test_estimator_from_env() {
 	old := os.getenv('VTOK_TOKEN_ESTIMATOR')
 	defer {

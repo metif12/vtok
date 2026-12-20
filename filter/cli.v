@@ -5,6 +5,7 @@ enum CliKind {
 	test
 	build
 	lint
+	install
 }
 
 // Caps for the shared CLI heuristic.
@@ -19,6 +20,7 @@ fn cli_filters() []Filter {
 	fs << CliFilter{ kind: .test, name: 'tests' }
 	fs << CliFilter{ kind: .lint, name: 'lint' }
 	fs << CliFilter{ kind: .build, name: 'build' }
+	fs << CliFilter{ kind: .install, name: 'install' }
 	return fs
 }
 
@@ -42,6 +44,7 @@ pub fn (f CliFilter) matches(argv []string) bool {
 		.test { return cli_matches_test(name, sub, argv) }
 		.build { return cli_matches_build(name, sub, argv) }
 		.lint { return cli_matches_lint(name, sub, argv) }
+		.install { return cli_matches_install(name, sub) }
 	}
 }
 
@@ -141,6 +144,22 @@ fn cli_matches_lint(name string, sub string, argv []string) bool {
 	return false
 }
 
+fn cli_matches_install(name string, sub string) bool {
+	if name in ['npm', 'yarn', 'pnpm'] {
+		return sub in ['install', 'i', 'add', 'ci']
+	}
+	if name in ['pip', 'pip3'] {
+		return sub == 'install'
+	}
+	if name in ['cargo', 'go', 'dotnet', 'winget', 'choco', 'scoop'] {
+		return sub in ['install', 'restore', 'get', 'add']
+	}
+	if name in ['apt', 'apt-get', 'brew', 'dnf', 'pacman', 'zypper'] {
+		return sub == 'install'
+	}
+	return false
+}
+
 // CliLineClass is what the heuristic decided about one output line.
 enum CliLineClass {
 	neutral
@@ -215,6 +234,12 @@ fn cli_is_noise(lower string, kind CliKind) bool {
 			}
 		}
 		.lint {}
+		.install {
+			if lower.starts_with('collecting ') || lower.starts_with('using cached ')
+				|| lower.starts_with('requirement already satisfied') {
+				return true
+			}
+		}
 	}
 	return false
 }
@@ -254,6 +279,12 @@ fn cli_is_signal(lower string, kind CliKind) bool {
 		}
 		.lint {
 			if lower.contains(': line ') {
+				return true
+			}
+		}
+		.install {
+			if lower.contains('successfully installed') || lower.starts_with('added ')
+				|| lower.starts_with('audited ') || lower.contains('vulnerabilities') {
 				return true
 			}
 		}

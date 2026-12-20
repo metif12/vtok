@@ -141,3 +141,91 @@ fn test_read_windows_long_plain_text() {
 	assert !got.text.contains('line 150')
 	assert got.text.contains('60 lines hidden')
 }
+
+fn test_read_summarizes_python_bodies_away() {
+	dir := read_test_dir('python')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	path := os.join_path(dir, 'demo.py')
+	mut source := 'import os\n\nclass Greeter:\n    def __init__(self, name):\n'
+	for i in 0 .. 20 {
+		source += '        self.field_${i} = ${i}\n'
+	}
+	source += '\n    def greet(self):\n'
+	for i in 0 .. 20 {
+		source += '        print(self.field_${i})\n'
+	}
+	source += '        return self.name\n\ndef main():\n'
+	for i in 0 .. 20 {
+		source += '    g.step_${i}()\n'
+	}
+	source += '\nmain()\n'
+	os.write_file(path, source) or { panic(err) }
+
+	got := read_render([path])
+	assert got.code == 0
+	assert got.text.contains('class Greeter:')
+	assert got.text.contains('def greet(self):')
+	assert got.text.contains('def main():')
+	assert got.text.contains('main()')
+	assert !got.text.contains('self.field_0 = 0')
+	assert !got.text.contains('print(self.field_0)')
+	assert got.text.contains('body lines omitted')
+	assert got.text.len < source.len
+}
+
+fn test_read_summarizes_go_bodies_away() {
+	dir := read_test_dir('go')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	path := os.join_path(dir, 'demo.go')
+	mut source := 'package demo\n\ntype Point struct {\n\tX int\n\tY int\n}\n\nfunc Add(a int, b int) int {\n'
+	for i in 0 .. 20 {
+		source += '\ttotal_${i} := ${i}\n'
+	}
+	source += '\treturn a + b\n}\n\nfunc (p Point) String() string {\n'
+	for i in 0 .. 10 {
+		source += '\tpart_${i} := ${i}\n'
+	}
+	source += '\treturn "point"\n}\n'
+	os.write_file(path, source) or { panic(err) }
+
+	got := read_render([path])
+	assert got.code == 0
+	assert got.text.contains('type Point struct {')
+	assert got.text.contains('X int')
+	assert got.text.contains('func Add(a int, b int) int {')
+	assert !got.text.contains('total_0 := 0')
+	assert !got.text.contains('return "point"')
+	assert got.text.contains('body lines omitted')
+	assert got.text.len < source.len
+}
+
+fn test_read_minifies_json() {
+	dir := read_test_dir('json')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	path := os.join_path(dir, 'data.json')
+	os.write_file(path, '{\n  "a": [1, 2]\n}\n') or { panic(err) }
+
+	got := read_render([path])
+	assert got.code == 0
+	assert got.text == '{"a":[1,2]}'
+}
+
+fn test_read_invalid_json_falls_back_to_the_window() {
+	dir := read_test_dir('bad_json')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	path := os.join_path(dir, 'data.json')
+	content := 'not json\n'
+	os.write_file(path, content) or { panic(err) }
+
+	got := read_render([path])
+	assert got.code == 0
+	assert got.text == content
+}

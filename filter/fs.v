@@ -1,6 +1,7 @@
 module filter
 
-const fs_ls_names_per_line = 10
+import config
+
 const fs_search_cap_per_file = 4
 const fs_search_line_max = 160
 const fs_cat_head_max = 100
@@ -35,7 +36,8 @@ pub fn (f LsFilter) matches(argv []string) bool {
 
 // compress renders entries as a tree; long listing columns are dropped.
 pub fn (f LsFilter) compress(raw string, argv []string) !string {
-	return fs_compress_ls(raw, command_text(argv))
+	cfg := config.load()
+	return fs_compress_ls(raw, command_text(argv), cfg.max_ls_names)
 }
 
 struct FsLsEntry {
@@ -43,7 +45,7 @@ struct FsLsEntry {
 	is_dir bool
 }
 
-fn fs_compress_ls(raw string, cmd string) string {
+fn fs_compress_ls(raw string, cmd string, max_names int) string {
 	lines := raw.split_into_lines()
 	if lines.len == 0 {
 		return raw
@@ -99,13 +101,13 @@ fn fs_compress_ls(raw string, cmd string) string {
 		// A plain `ls` line carries no type, so any dir/file split would be a
 		// guess. Keep the names, capped like the typed listing, and drop only
 		// the type labels. A listing that fits the cap is not worth rewriting.
-		if entries.len <= fs_ls_names_per_line {
+		if entries.len <= max_names {
 			return raw
 		}
 		noun := fs_count_label(entries.len, 'entry', 'entries')
-		hidden := entries.len - fs_ls_names_per_line
+		hidden := entries.len - max_names
 		mut names := []string{}
-		for i in 0 .. fs_ls_names_per_line {
+		for i in 0 .. max_names {
 			names << entries[i].path
 		}
 		names_line := '  ' + names.join(' ') + ' ... ${hidden} more'
@@ -160,7 +162,7 @@ fn fs_compress_ls(raw string, cmd string) string {
 	total := dir_total + file_total
 	out << 'ls: ${fs_count_label(total, 'entry', 'entries')} (${fs_count_label(dir_total, 'dir', 'dirs')}, ${fs_count_label(file_total, 'file', 'files')})'
 	out << '${root_label} (${fs_count_label(fs_count_files(root_path, kids, dirs), 'file', 'files')})'
-	truncated := fs_render_ls_dir(root_path, 1, kids, dirs, sections, mut out)
+	truncated := fs_render_ls_dir(root_path, 1, max_names, kids, dirs, sections, mut out)
 	if truncated > 0 {
 		out << '[vtok] ${fs_count_label(truncated, 'entry', 'entries')} hidden; vtok bypass ${cmd} for full output'
 	}
@@ -227,7 +229,7 @@ fn fs_count_files(path string, kids map[string][]string, dirs map[string]bool) i
 	return n
 }
 
-fn fs_render_ls_dir(path string, depth int, kids map[string][]string, dirs map[string]bool, sections map[string]bool, mut out []string) int {
+fn fs_render_ls_dir(path string, depth int, max_names int, kids map[string][]string, dirs map[string]bool, sections map[string]bool, mut out []string) int {
 	mut truncated := 0
 	indent := '  '.repeat(depth)
 	mut ds := []string{}
@@ -249,12 +251,12 @@ fn fs_render_ls_dir(path string, depth int, kids map[string][]string, dirs map[s
 			// Its contents were never listed, so a count would claim it is empty.
 			out << '${indent}${name}/'
 		}
-		truncated += fs_render_ls_dir(d, depth + 1, kids, dirs, sections, mut out)
+		truncated += fs_render_ls_dir(d, depth + 1, max_names, kids, dirs, sections, mut out)
 	}
 	if fl.len == 0 {
 		return truncated
 	}
-	limit := if fl.len > fs_ls_names_per_line { fs_ls_names_per_line } else { fl.len }
+	limit := if fl.len > max_names { max_names } else { fl.len }
 	mut names := []string{}
 	for i in 0 .. limit {
 		names << fl[i].all_after_last('/')

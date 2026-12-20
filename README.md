@@ -138,6 +138,8 @@ would not, so one shell hook works for any agent.
 | git | `status`, `diff`, `log`, `show` |
 | tests / builds / lints | `cargo test`, `go test`, `pytest`, `jest`, `vitest`, `npm test`, `dotnet test`, `cargo build`, `tsc`, `cmake --build`, `eslint`, `ruff`, `cargo clippy`, `mypy`, `golangci-lint` |
 | tables | `docker ps` / `images`, `kubectl get` / `top`, `gh pr` / `issue` / `run list`, `ps` |
+| package managers | `npm` / `yarn` / `pnpm install`, `pip install`, `cargo install`, `dotnet restore`, `apt` / `brew install` |
+| structured output | `jq` (valid JSON is minified, losslessly) |
 | filesystem / search | `ls`, `grep` / `rg`, `cat` / `head` / `tail` |
 
 Everything else passes through, then the generic fallback compresses long
@@ -172,7 +174,9 @@ Compressed runs keep their raw output, so nothing is hidden for good:
   the answer.
 - When the recall hint still leaves the output smaller than the raw text,
   vtok appends `[vtok] full output cached: vtok recall N`.
-- `vtok read file.v` keeps declarations and drops function bodies; other text
+- `vtok read file.v` keeps declarations and drops function bodies. Python
+  (by indentation), Go, Rust, JavaScript and TypeScript (by recognized
+  function keywords) get the same treatment; JSON is minified; other text
   keeps a head and tail window. `--full` prints every byte, `--lines` a range.
   Binary files are refused.
 
@@ -192,6 +196,8 @@ first. `stats.jsonl` rotates to `stats.jsonl.1` at 10 MB.
 
 A run_command result carries the compressed text and its exit code in
 `isError`; a failed tool call still answers, so the client is never blocked.
+Cached outputs are also exposed as resources (`vtok://recall/<id>`) through
+`resources/list` and `resources/read`.
 
 ## Configuration
 
@@ -203,7 +209,9 @@ or invalid fields fall back to the defaults:
   "disabled_filters": ["ls"],
   "generic": true,
   "cache_entries": 100,
-  "cache_bytes": 67108864
+  "cache_bytes": 67108864,
+  "max_ls_names": 10,
+  "token_estimator": "bytes/4"
 }
 ```
 

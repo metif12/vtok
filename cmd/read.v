@@ -1,6 +1,7 @@
 module cmd
 
 import cache
+import json2
 import os
 
 // Caps for the plain-text read window.
@@ -84,14 +85,9 @@ pub fn read_render(args []string) ReadOutcome {
 			text: content
 		}
 	}
-	text := if path.ends_with('.v') {
-		read_summarize_v(content)
-	} else {
-		read_window(content, path)
-	}
 	return ReadOutcome{
 		code: 0
-		text: text
+		text: read_text(path, content)
 	}
 }
 
@@ -187,6 +183,146 @@ fn read_summarize_v(content string) string {
 		return content
 	}
 	return text
+}
+
+// read_text picks the compaction for a file: V, Python, a brace language,
+// JSON, or a plain head/tail window.
+fn read_text(path string, content string) string {
+	if path.ends_with('.v') {
+		return read_summarize_v(content)
+	}
+	if path.ends_with('.py') {
+		return read_summarize_py(content)
+	}
+	if read_is_brace_lang(path) {
+		return read_summarize_braces(content)
+	}
+	if path.ends_with('.json') {
+		if compact := read_compact_json(content) {
+			return compact
+		}
+	}
+	return read_window(content, path)
+}
+
+// read_summarize_py keeps imports, classes and function signatures and drops
+// function bodies by indentation.
+fn read_summarize_py(content string) string {
+	lines := content.split_into_lines()
+	mut out := []string{}
+	mut skip_indent := -1
+	mut omitted := 0
+	mut total := 0
+	for line in lines {
+		trimmed := line.trim_space()
+		indent := line.len - line.trim_left(' \t').len
+		if skip_indent >= 0 {
+			if trimmed == '' || indent > skip_indent {
+				omitted++
+				continue
+			}
+			out << '${' '.repeat(skip_indent + 4)}# ... ${omitted} body lines omitted'
+			total += omitted
+			omitted = 0
+			skip_indent = -1
+		}
+		out << line
+		if (trimmed.starts_with('def ') || trimmed.starts_with('async def '))
+			&& trimmed.ends_with(':') {
+			skip_indent = indent
+		}
+	}
+	if skip_indent >= 0 {
+		out << '${' '.repeat(skip_indent + 4)}# ... ${omitted} body lines omitted'
+		total += omitted
+	}
+	mut text := out.join('\n')
+	if content.ends_with('\n') {
+		text += '\n'
+	}
+	if total > 0 {
+		text += '# [vtok] ${total} body lines omitted in total; re-run with --full for everything\n'
+	}
+	if text.len >= content.len {
+		return content
+	}
+	return text
+}
+
+// read_is_brace_lang reports whether path is a language whose blocks use
+// braces and whose functions start with a recognizable keyword.
+fn read_is_brace_lang(path string) bool {
+	return path.ends_with('.go') || path.ends_with('.rs') || path.ends_with('.js')
+		|| path.ends_with('.ts') || path.ends_with('.jsx') || path.ends_with('.tsx')
+}
+
+// read_is_brace_fn reports whether a trimmed line opens a function.
+fn read_is_brace_fn(line string) bool {
+	return line.starts_with('func ') || line.starts_with('fn ')
+		|| line.starts_with('pub fn ') || line.starts_with('async fn ')
+		|| line.starts_with('pub async fn ') || line.starts_with('function ')
+		|| line.starts_with('export function ') || line.starts_with('async function ')
+		|| line.starts_with('export async function ') || line.contains(' => {')
+}
+
+// read_summarize_braces keeps declarations and drops recognized function
+// bodies, noting how many lines each hid.
+fn read_summarize_braces(content string) string {
+	lines := content.split_into_lines()
+	mut out := []string{}
+	mut in_body := false
+	mut depth := 0
+	mut omitted := 0
+	mut total := 0
+	for line in lines {
+		if in_body {
+			depth += line.count('{') - line.count('}')
+			omitted++
+			if depth <= 0 {
+				in_body = false
+				body := omitted - 1
+				if body > 0 {
+					out << '// ... ${body} body lines omitted'
+					total += body
+				}
+				omitted = 0
+			}
+			continue
+		}
+		out << line
+		if read_is_brace_fn(line.trim_space()) {
+			opens := line.count('{') - line.count('}')
+			if opens > 0 {
+				in_body = true
+				depth = opens
+			}
+		}
+	}
+	if in_body {
+		body := omitted - 1
+		if body > 0 {
+			out << '// ... ${body} body lines omitted (unclosed function)'
+			total += body
+		}
+	}
+	mut text := out.join('\n')
+	if content.ends_with('\n') {
+		text += '\n'
+	}
+	if total > 0 {
+		text += '// [vtok] ${total} body lines omitted in total; re-run with --full for everything\n'
+	}
+	if text.len >= content.len {
+		return content
+	}
+	return text
+}
+
+// read_compact_json minifies valid JSON, or returns none when it does not
+// parse.
+fn read_compact_json(content string) ?string {
+	value := json2.decode[json2.Any](content.trim_space()) or { return none }
+	return json2.encode(value)
 }
 
 // read_window keeps the head and tail of a long text file.

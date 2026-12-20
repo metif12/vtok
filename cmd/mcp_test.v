@@ -1,5 +1,6 @@
 module cmd
 
+import cache
 import os
 
 // mcp_test_data_dir points stats and the cache at a fresh temp directory.
@@ -113,6 +114,21 @@ fn test_mcp_read_tool_requires_a_path() {
 	got := mcp_handle('{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"read","arguments":{}}}')
 	assert got.contains('path is required')
 	assert got.contains('"isError":true')
+}
+
+fn test_mcp_resources_list_and_read() {
+	dir := mcp_test_data_dir('resources')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	id := cache.store('raw text\n', 'ls -la') or { panic(err) }
+	list := mcp_handle('{"jsonrpc":"2.0","id":12,"method":"resources/list"}')
+	assert list.contains('vtok://recall/${id}')
+	assert list.contains('ls -la')
+	read := mcp_handle('{"jsonrpc":"2.0","id":13,"method":"resources/read","params":{"uri":"vtok://recall/${id}"}}')
+	assert read.contains('raw text')
+	missing := mcp_handle('{"jsonrpc":"2.0","id":14,"method":"resources/read","params":{"uri":"vtok://recall/999999"}}')
+	assert missing.contains('-32602')
 }
 
 fn test_mcp_unknown_tool() {

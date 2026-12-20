@@ -1,5 +1,6 @@
 module cmd
 
+import config
 import stats
 
 enum GainMode {
@@ -50,11 +51,12 @@ pub fn gain(args []string) !int {
 		i++
 	}
 	records := stats.load()
+	est := stats.estimator_from_name(config.load().token_estimator)
 	match mode {
-		.summary { println(stats.render_summary(stats.summarize(records))) }
+		.summary { println(stats.render_summary_with(stats.summarize(records), est)) }
 		.graph { println(stats.render_graph(records)) }
 		.daily { println(stats.render_daily(records)) }
-		.json { println(stats.render_json(stats.summarize(records))) }
+		.json { println(stats.render_json_with(stats.summarize(records), est)) }
 		.history { println(stats.render_history(records, history_count)) }
 	}
 	return 0

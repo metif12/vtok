@@ -8,14 +8,18 @@ import stats
 // absent or invalid.
 pub const default_cache_entries = 100
 pub const default_cache_bytes = i64(64 * 1024 * 1024)
+pub const default_max_ls_names = 10
+pub const default_token_estimator = 'bytes/4'
 
 // Config is the user's vtok settings, read from config.json in the data dir.
 pub struct Config {
 pub mut:
 	disabled_filters []string
-	generic          bool = true
-	cache_entries    int  = default_cache_entries
-	cache_bytes      i64  = default_cache_bytes
+	generic          bool   = true
+	cache_entries    int    = default_cache_entries
+	cache_bytes      i64    = default_cache_bytes
+	max_ls_names     int    = default_max_ls_names
+	token_estimator  string = default_token_estimator
 }
 
 // path returns where config.json lives.
@@ -39,6 +43,12 @@ pub fn (c Config) normalized() Config {
 	}
 	if out.cache_bytes <= 0 {
 		out.cache_bytes = default_cache_bytes
+	}
+	if out.max_ls_names <= 0 {
+		out.max_ls_names = default_max_ls_names
+	}
+	if out.token_estimator.trim_space() == '' {
+		out.token_estimator = default_token_estimator
 	}
 	return out
 }

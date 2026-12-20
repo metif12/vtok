@@ -176,15 +176,20 @@ fn pad_left(s string, width int) string {
 	return ' '.repeat(width - s.len) + s
 }
 
-// render_summary formats the overall savings and the top commands.
+// render_summary formats the overall savings and the top commands with the
+// estimator from the environment.
 pub fn render_summary(s Summary) string {
+	return render_summary_with(s, estimator_from_env())
+}
+
+// render_summary_with formats the overall savings using est.
+pub fn render_summary_with(s Summary, est Estimator) string {
 	mut lines := []string{}
 	lines << '${pad_right('records:', 9)} ${s.count}'
 	lines << '${pad_right('commands:', 9)} ${s.commands.len}'
 	lines << '${pad_right('raw:', 9)} ${s.raw} B'
 	lines << '${pad_right('kept:', 9)} ${s.out} B'
 	lines << '${pad_right('saved:', 9)} ${s.saved()} B (${s.saved_pct():.1f}%)'
-	est := estimator_from_env()
 	lines << '${pad_right('tokens:', 9)} ~${est.estimate(s.out)} kept, ~${est.estimate(s.saved())} saved (${est.name()})'
 	lines << ''
 	lines << 'top commands:'
@@ -276,9 +281,14 @@ pub fn render_history(records []Record, limit int) string {
 	return lines.join('\n')
 }
 
-// render_json formats a summary as one line of JSON.
+// render_json formats a summary as one line of JSON with the estimator from
+// the environment.
 pub fn render_json(s Summary) string {
-	est := estimator_from_env()
+	return render_json_with(s, estimator_from_env())
+}
+
+// render_json_with formats a summary as one line of JSON using est.
+pub fn render_json_with(s Summary, est Estimator) string {
 	g := GainJSON{
 		records:      s.count
 		commands:     s.commands.len

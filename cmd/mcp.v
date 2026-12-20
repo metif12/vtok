@@ -1,5 +1,6 @@
 module cmd
 
+import cache
 import io
 import json2
 import os
@@ -83,6 +84,45 @@ struct McpMapResponse {
 	result  map[string]json2.Any
 }
 
+// McpResource describes one cached output as an MCP resource.
+struct McpResource {
+	uri         string
+	name        string
+	description string
+	mime_type   string @[json: 'mimeType']
+}
+
+// McpResourceListResult is the resources/list result.
+struct McpResourceListResult {
+	resources []McpResource
+}
+
+// McpResourceListResponse answers resources/list.
+struct McpResourceListResponse {
+	jsonrpc string
+	id      json2.Any
+	result  McpResourceListResult
+}
+
+// McpResourceContent is one resource body.
+struct McpResourceContent {
+	uri       string
+	mime_type string @[json: 'mimeType']
+	text      string
+}
+
+// McpResourceReadResult is the resources/read result.
+struct McpResourceReadResult {
+	contents []McpResourceContent
+}
+
+// McpResourceReadResponse answers resources/read.
+struct McpResourceReadResponse {
+	jsonrpc string
+	id      json2.Any
+	result  McpResourceReadResult
+}
+
 // mcp_cmd serves newline-delimited JSON-RPC on stdin/stdout until EOF.
 pub fn mcp_cmd(_ []string) !int {
 	mut reader := io.new_buffered_reader(reader: os.stdin())
@@ -139,10 +179,59 @@ pub fn mcp_handle(line string) string {
 				result:  mcp_tools_call(params)
 			})
 		}
+		'resources/list' {
+			return mcp_resources_list(id)
+		}
+		'resources/read' {
+			return mcp_resources_read(id, params)
+		}
 		else {
 			return mcp_error_line(id, -32601, 'Method not found: ${method}')
 		}
 	}
+}
+
+// mcp_resource_uri returns the URI for one cached id.
+fn mcp_resource_uri(id string) string {
+	return 'vtok://recall/${id}'
+}
+
+// mcp_resources_list exposes every cached output as a resource.
+fn mcp_resources_list(id json2.Any) string {
+	mut resources := []McpResource{}
+	for entry in cache.list() {
+		resources << McpResource{
+			uri:         mcp_resource_uri(entry.id)
+			name:        entry.id
+			description: entry.cmd
+			mime_type:   'text/plain'
+		}
+	}
+	return json2.encode(McpResourceListResponse{
+		jsonrpc: '2.0'
+		id:      id
+		result:  McpResourceListResult{
+			resources: resources
+		}
+	})
+}
+
+// mcp_resources_read returns the raw output behind a recall URI.
+fn mcp_resources_read(id json2.Any, params map[string]json2.Any) string {
+	uri := (params['uri'] or { json2.Any('') }).str()
+	key := uri.all_after_last('/')
+	text := cache.read(key) or { return mcp_error_line(id, -32602, 'Unknown resource: ${uri}') }
+	return json2.encode(McpResourceReadResponse{
+		jsonrpc: '2.0'
+		id:      id
+		result:  McpResourceReadResult{
+			contents: [McpResourceContent{
+				uri:       uri
+				mime_type: 'text/plain'
+				text:      text
+			}]
+		}
+	})
 }
 
 fn mcp_error_line(id json2.Any, code int, message string) string {

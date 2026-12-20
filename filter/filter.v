@@ -27,6 +27,7 @@ pub fn all() []Filter {
 	fs << git_filters()
 	fs << cli_filters()
 	fs << table_filters()
+	fs << json_filters()
 	fs << fs_filters()
 	return fs
 }
