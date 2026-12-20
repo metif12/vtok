@@ -184,7 +184,8 @@ pub fn render_summary(s Summary) string {
 	lines << '${pad_right('raw:', 9)} ${s.raw} B'
 	lines << '${pad_right('kept:', 9)} ${s.out} B'
 	lines << '${pad_right('saved:', 9)} ${s.saved()} B (${s.saved_pct():.1f}%)'
-	lines << '${pad_right('tokens:', 9)} ~${s.out / 4} kept, ~${s.saved() / 4} saved (bytes/4)'
+	est := estimator_from_env()
+	lines << '${pad_right('tokens:', 9)} ~${est.estimate(s.out)} kept, ~${est.estimate(s.saved())} saved (${est.name()})'
 	lines << ''
 	lines << 'top commands:'
 	if s.commands.len == 0 {
@@ -277,6 +278,7 @@ pub fn render_history(records []Record, limit int) string {
 
 // render_json formats a summary as one line of JSON.
 pub fn render_json(s Summary) string {
+	est := estimator_from_env()
 	g := GainJSON{
 		records:      s.count
 		commands:     s.commands.len
@@ -284,8 +286,8 @@ pub fn render_json(s Summary) string {
 		kept:         s.out
 		saved:        s.saved()
 		saved_pct:    s.saved_pct()
-		tokens_kept:  s.out / 4
-		tokens_saved: s.saved() / 4
+		tokens_kept:  est.estimate(s.out)
+		tokens_saved: est.estimate(s.saved())
 		top:          s.commands
 	}
 	return json2.encode(g)

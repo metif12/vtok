@@ -14,6 +14,13 @@ pub fn dispatch(args []string) !int {
 		'version', '--version' { return version(args[1..])! }
 		'tools' { return tools_cmd(args[1..])! }
 		'--builtin' { return tool_cmd(args[1..])! }
+		'recall' { return recall(args[1..])! }
+		'read' { return read_cmd(args[1..])! }
+		'mcp' { return mcp_cmd(args[1..])! }
+		'session' { return session(args[1..])! }
+		'discover' { return discover_cmd(args[1..])! }
+		'config' { return config_cmd(args[1..])! }
+		'--json' { return run_command_with(args[1..], RunOptions{ json: true })! }
 		'bypass' { return run_command(args[1..], true)! }
 		'help', '--help', '-h' {
 			help()

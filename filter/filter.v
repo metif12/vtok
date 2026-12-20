@@ -14,11 +14,18 @@ pub interface Filter {
 	compress(raw string, argv []string) !string
 }
 
+// ExitAware is the optional Filter extension for compression that can use the
+// command's exit code. Filters that do not implement it run through compress.
+pub interface ExitAware {
+	compress_exit(raw string, argv []string, exit_code int) !string
+}
+
 // all returns every registered filter, most specific first.
 pub fn all() []Filter {
 	mut fs := []Filter{}
 	fs << vlang_filters()
 	fs << git_filters()
+	fs << cli_filters()
 	fs << fs_filters()
 	return fs
 }

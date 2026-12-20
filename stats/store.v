@@ -14,6 +14,20 @@ pub:
 	exit   int
 }
 
+// max_stats_bytes caps stats.jsonl before it rotates to stats.jsonl.1, so the
+// file cannot grow without bound.
+pub const max_stats_bytes = i64(10 * 1024 * 1024)
+
+// rotate_if_large moves path aside once it passes limit, keeping one previous
+// file. A failure here never fails the command that was being recorded.
+fn rotate_if_large(path string, limit i64) {
+	info := os.stat(path) or { return }
+	if info.size < limit {
+		return
+	}
+	os.mv(path, path + '.1') or {}
+}
+
 // data_dir returns where vtok keeps its state. VTOK_DATA_DIR overrides it.
 pub fn data_dir() string {
 	override := os.getenv('VTOK_DATA_DIR')
@@ -37,6 +51,7 @@ pub fn stats_path() string {
 // record appends one record. A failure here never changes the command's result.
 pub fn record(r Record) ! {
 	os.mkdir_all(data_dir())!
+	rotate_if_large(stats_path(), max_stats_bytes)
 	mut f := os.open_append(stats_path())!
 	defer {
 		f.close()

@@ -8,21 +8,23 @@ struct HookAnswer {
 	command string
 }
 
+// hook_answer returns the JSON answer for one command: the rewritten command,
+// or an empty object when vtok would leave it alone.
+fn hook_answer(command string) string {
+	rewritten := rewrite_command(command) or { return '{}' }
+	return json2.encode(HookAnswer{
+		command: rewritten
+	}, escape_unicode: true)
+}
+
 // hook implements the agent hook subcommands. `vtok hook opencode <command>`
-// answers with JSON on stdout and always exits 0, so a broken vtok can never
-// block the agent's tool call.
+// and the agent-agnostic `vtok hook generic <command>` answer with JSON on
+// stdout and always exit 0, so a broken vtok can never block a tool call.
 pub fn hook(args []string) !int {
-	if args.len < 2 || args[0] != 'opencode' {
-		eprintln('usage: vtok hook opencode <command>')
+	if args.len < 2 || (args[0] != 'opencode' && args[0] != 'generic') {
+		eprintln('usage: vtok hook opencode|generic <command>')
 		return 2
 	}
-	command := args[args.len - 1]
-	rewritten := rewrite_command(command) or {
-		print('{}')
-		return 0
-	}
-	print(json2.encode(HookAnswer{
-		command: rewritten
-	}, escape_unicode: true))
+	print(hook_answer(args[args.len - 1]))
 	return 0
 }

@@ -129,6 +129,34 @@ fn test_command_text_quotes_arguments_with_spaces() {
 	assert command_text([]) == ''
 }
 
+struct ExitFilter {}
+
+fn (f ExitFilter) label() string {
+	return 'exit'
+}
+
+fn (f ExitFilter) matches(argv []string) bool {
+	return argv.len > 0 && argv[0] == 'exit'
+}
+
+fn (f ExitFilter) compress(_raw string, _argv []string) !string {
+	return 'plain'
+}
+
+fn (f ExitFilter) compress_exit(_raw string, _argv []string, exit_code int) !string {
+	return 'code ${exit_code}'
+}
+
+fn test_exit_aware_filter_receives_the_exit_code() {
+	raw := 'raw output that is long enough'
+	c := compress_with_exit([ExitFilter{}], ['exit'], raw, 3)
+	assert c.applied
+	assert c.text == 'code 3'
+	// The plain entry point still works with the default zero.
+	c0 := compress_with([ExitFilter{}], ['exit'], raw)
+	assert c0.text == 'code 0'
+}
+
 fn test_real_registry_never_grows_output() {
 	raw := 'unrecognized output\nwith two lines'
 	for argv in [['v', 'test'], ['git', 'status'], ['ls'], ['rm', '-rf', 'build']] {

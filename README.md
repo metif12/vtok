@@ -20,7 +20,7 @@ cut output says so, and says how to get the full text.
 ## Before and after
 
 Real output from a 2-file project with one failing test (paths shortened to
-`[project]/`, timings vary per run).
+`[project]/`, timings and byte counts vary per run).
 
 Before, plain `v test`:
 
@@ -37,7 +37,7 @@ To reproduce just failure 1 run:    v [project]/math_test.v
 Summary for all V _test.v files: 1 failed, 1 passed, 2 total. Elapsed time: 2298 ms, on 1 job. Comptime: 2073 ms. Runtime: 182 ms.
 ```
 
-After, `vtok v test .` (805 bytes in, 601 bytes out):
+After, `vtok v test .`:
 
 ```
 FAIL  [1/2] C: 552.162 ms, R:    94.353 ms [project]/math_test.v
@@ -82,6 +82,26 @@ vtok version
 ```
 
 `vtok bypass <command>` runs a command unfiltered; the run is still counted.
+`vtok recall` prints the raw output cached from the last compressed run.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `vtok <command> [args...]` | Run and compress |
+| `vtok bypass <command>` | Run unfiltered, still counted |
+| `vtok --json <command>` | Run and print a JSON envelope |
+| `vtok recall [ID]` | Print cached raw output (`--lines FROM:TO`, `--list`, `--json`) |
+| `vtok read <file>` | Print a file compactly (`--full`, `--lines FROM:TO`) |
+| `vtok mcp` | Serve MCP tools over stdin/stdout |
+| `vtok gain [options]` | Savings dashboard |
+| `vtok session [--json]` | How often each filter applied |
+| `vtok discover` | Compressible commands in shell history |
+| `vtok config [--json]` | Show settings (`--init` writes defaults) |
+| `vtok init [options]` | Install an agent hook or print a rules snippet |
+| `vtok tools` | List the builtin tools |
+| `vtok --builtin <tool>` | Force a builtin instead of the real executable |
+| `vtok version` | Print the version |
 
 ## Agent hook
 
@@ -104,15 +124,25 @@ rewrite changes the command string those rules match against. If you rely on
 rules that target these commands, add matching rules for the `vtok` form, or
 set `VTOK_DISABLED=1` to switch rewriting off.
 
+For agents without a hook, `vtok mcp` is the portable integration: any MCP
+client can launch it over stdio and use the tools below. `vtok hook generic
+<command>` is the agent-agnostic hook contract: it prints
+`{"command":"vtok ..."}` when vtok would rewrite the command and `{}` when it
+would not, so one shell hook works for any agent.
+
 ## Filters
 
 | Family | Commands |
 | --- | --- |
 | V toolchain | `v test`, `v build`, `v -check`, `v vet`, `v fmt -verify` |
 | git | `status`, `diff`, `log` |
+| tests / builds / lints | `cargo test`, `go test`, `pytest`, `jest`, `vitest`, `npm test`, `dotnet test`, `cargo build`, `tsc`, `cmake --build`, `eslint`, `ruff`, `cargo clippy`, `mypy`, `golangci-lint` |
 | filesystem / search | `ls`, `grep` / `rg`, `cat` / `head` / `tail` |
 
-Everything else passes through unchanged.
+Everything else passes through, then the generic fallback compresses long
+output: it strips ANSI codes and progress rewrites, collapses repeated lines
+and keeps a head, a tail and every failure-looking line. It never prints more
+than the command did.
 
 ## Builtin tools
 
@@ -130,6 +160,53 @@ vtok runs its own V implementation of the command in-process instead:
 - The flag set is deliberately small: unsupported flags are reported instead
   of guessed, and the real tool is the answer when you need full support.
 
+## Recovery: recall and read
+
+Compressed runs keep their raw output, so nothing is hidden for good:
+
+- `vtok recall` prints the newest cached output; `vtok recall 12` a specific
+  entry; `--lines 10:20` a range; `--list` shows the entries; `--json` wraps
+  the answer.
+- When the recall hint still leaves the output smaller than the raw text,
+  vtok appends `[vtok] full output cached: vtok recall N`.
+- `vtok read file.v` keeps declarations and drops function bodies; other text
+  keeps a head and tail window. `--full` prints every byte, `--lines` a range.
+  Binary files are refused.
+
+The cache is bounded (100 entries and 64 MB by default) and pruned oldest
+first. `stats.jsonl` rotates to `stats.jsonl.1` at 10 MB.
+
+## MCP
+
+`vtok mcp` speaks newline-delimited JSON-RPC on stdin/stdout. Tools:
+
+| Tool | Arguments |
+| --- | --- |
+| `run_command` | `command` (array or simple string), `bypass`, `json` |
+| `recall` | `id`, `lines`, `list` |
+| `read` | `path`, `full`, `lines` |
+| `stats` | `mode` (summary, json, daily, graph, history), `limit` |
+
+A run_command result carries the compressed text and its exit code in
+`isError`; a failed tool call still answers, so the client is never blocked.
+
+## Configuration
+
+`config.json` in the vtok data directory (see Privacy) is optional; missing
+or invalid fields fall back to the defaults:
+
+```json
+{
+  "disabled_filters": ["ls"],
+  "generic": true,
+  "cache_entries": 100,
+  "cache_bytes": 67108864
+}
+```
+
+`vtok config` prints the effective settings and the path; `vtok config --init`
+writes the defaults.
+
 ## vtok gain
 
 The savings dashboard, read from the local records:
@@ -142,11 +219,23 @@ vtok gain --json      # machine readable
 vtok gain --history   # recent runs (--history N, newest first)
 ```
 
+`vtok session` adds adoption: how many runs applied a filter, per filter, and
+`vtok discover` scans shell history for commands vtok could have compressed.
+
+The token column is an estimate from a byte ratio. The default is `bytes/4`;
+set `VTOK_TOKEN_ESTIMATOR=bytes/3` (code, CJK-heavy text) or `bytes/2`
+(pessimistic) to change it. No setting turns the estimate into a tokenizer.
+
 ## Safety promises
 
 - **Never blocks.** A filter that fails falls back to raw output.
-- **Never worse.** If compressed output is not smaller, raw output wins.
-- **Nothing hidden.** Cut output carries a marker and how to get the full text.
+- **Never worse.** If compressed output is not smaller, raw output wins; the
+  same check runs again after a recall hint is added.
+- **Nothing hidden.** Cut output carries a marker and how to get the full
+  text, and the raw text is cached for `vtok recall`.
+- **Bounded memory.** Child output is captured as an 8 MiB head and a 4 MiB
+  tail; the middle is dropped with a marker instead of exhausting memory.
+- **Local only.** No telemetry, no network calls.
 
 ## How savings are counted
 
@@ -159,9 +248,10 @@ vtok gain --history   # recent runs (--history N, newest first)
 
 ## Privacy
 
-Stats are local only: a JSONL file at `~/.vtok/stats.jsonl`, or
-`%LOCALAPPDATA%\vtok\stats.jsonl` on Windows. `VTOK_DATA_DIR` overrides the
-directory. vtok has no telemetry and sends nothing anywhere.
+Stats and cached outputs are local only: a JSONL file at
+`~/.vtok/stats.jsonl` and raw outputs under `~/.vtok/outputs`, or
+`%LOCALAPPDATA%\vtok` on Windows. `VTOK_DATA_DIR` overrides the directory.
+vtok has no telemetry and sends nothing anywhere.
 
 ## License
 
