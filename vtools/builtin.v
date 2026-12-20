@@ -20,6 +20,7 @@ pub fn tools() map[string]ToolFn {
 		'ls':   ls
 		'sort': sort_tool
 		'tail': tail
+		'tree': tree
 		'wc':   wc
 	}
 }

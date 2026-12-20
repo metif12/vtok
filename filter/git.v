@@ -8,6 +8,7 @@ fn git_filters() []Filter {
 	mut fs := []Filter{}
 	fs << GitStatusFilter{}
 	fs << GitLogFilter{}
+	fs << GitShowFilter{}
 	fs << GitDiffFilter{}
 	return fs
 }
@@ -405,4 +406,90 @@ fn git_is_diff_meta(line string) bool {
 fn git_hidden_note(cmd string, hidden int) string {
 	noun := if hidden == 1 { 'line' } else { 'lines' }
 	return '[vtok] ${hidden} ${noun} hidden; vtok bypass ${cmd} for full output'
+}
+
+// GitShowFilter compresses `git show`: the commit header stays, the diff is
+// reduced like `git diff` and long hunks are capped.
+pub struct GitShowFilter {}
+
+// label returns the short filter name recorded in stats.
+pub fn (f GitShowFilter) label() string {
+	return 'git-show'
+}
+
+// matches reports whether argv is `git show`.
+pub fn (f GitShowFilter) matches(argv []string) bool {
+	return command_name(argv) == 'git' && git_subcommand(argv) == 'show'
+}
+
+// compress keeps the commit line, author and subject, then the changed lines.
+pub fn (f GitShowFilter) compress(raw string, argv []string) !string {
+	return git_compress_show(raw, command_text(argv))
+}
+
+fn git_compress_show(raw string, cmd string) string {
+	lines := raw.split_into_lines()
+	if lines.len == 0 {
+		return raw
+	}
+	mut out := []string{}
+	mut hidden := 0
+	mut in_diff := false
+	mut hunk_kept := 0
+	mut saw_commit := false
+	for line in lines {
+		if line.starts_with('commit ') {
+			saw_commit = true
+			in_diff = false
+			out << line
+			continue
+		}
+		if line.starts_with('diff --git ') {
+			in_diff = true
+			hunk_kept = 0
+			out << line
+			continue
+		}
+		if line.starts_with('@@') {
+			in_diff = true
+			hunk_kept = 0
+			out << line
+			continue
+		}
+		if !in_diff {
+			if line.starts_with('Author:') || line.starts_with('Merge:') {
+				out << line
+			} else if line.starts_with('Date:') || line.trim_space() == '' {
+				hidden++
+			} else {
+				out << line
+			}
+			continue
+		}
+		if line.starts_with('+') || line.starts_with('-') {
+			if hunk_kept < git_diff_hunk_cap {
+				out << line
+				hunk_kept++
+			} else {
+				hidden++
+			}
+			continue
+		}
+		if line.starts_with('\\') {
+			out << line
+			continue
+		}
+		hidden++
+	}
+	if !saw_commit {
+		return raw
+	}
+	if hidden > 0 {
+		out << git_hidden_note(cmd, hidden)
+	}
+	result := out.join('\n')
+	if result.len >= raw.len {
+		return raw
+	}
+	return result
 }

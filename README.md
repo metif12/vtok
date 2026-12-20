@@ -135,8 +135,9 @@ would not, so one shell hook works for any agent.
 | Family | Commands |
 | --- | --- |
 | V toolchain | `v test`, `v build`, `v -check`, `v vet`, `v fmt -verify` |
-| git | `status`, `diff`, `log` |
+| git | `status`, `diff`, `log`, `show` |
 | tests / builds / lints | `cargo test`, `go test`, `pytest`, `jest`, `vitest`, `npm test`, `dotnet test`, `cargo build`, `tsc`, `cmake --build`, `eslint`, `ruff`, `cargo clippy`, `mypy`, `golangci-lint` |
+| tables | `docker ps` / `images`, `kubectl get` / `top`, `gh pr` / `issue` / `run list`, `ps` |
 | filesystem / search | `ls`, `grep` / `rg`, `cat` / `head` / `tail` |
 
 Everything else passes through, then the generic fallback compresses long
@@ -150,13 +151,15 @@ Some commands do not exist as executables on every platform (Windows has no
 `cat`, `head`, `tail`, `ls`, `grep` or `wc`). When the executable is missing,
 vtok runs its own V implementation of the command in-process instead:
 
-`cat find grep head ls sort tail wc`
+`cat find grep head ls sort tail tree wc`
 
 - The real executable always wins when it exists: `vtok ls` runs GNU `ls` on
   Linux. `vtok --builtin <tool> ...` forces vtok's implementation.
 - On Windows, `find` and `sort` resolve to the system's non-GNU tools, so use
   `vtok --builtin find ...` / `vtok --builtin sort ...` for Unix behavior.
 - `vtok tools` lists them.
+- `tree` supports `[-a] [-L depth] [path]`: sorted per directory, box
+  connectors, directories and files counted, and a cap on huge listings.
 - The flag set is deliberately small: unsupported flags are reported instead
   of guessed, and the real tool is the answer when you need full support.
 

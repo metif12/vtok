@@ -26,6 +26,7 @@ pub fn all() []Filter {
 	fs << vlang_filters()
 	fs << git_filters()
 	fs << cli_filters()
+	fs << table_filters()
 	fs << fs_filters()
 	return fs
 }
