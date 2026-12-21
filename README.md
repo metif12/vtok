@@ -310,6 +310,24 @@ set `VTOK_TOKEN_ESTIMATOR=bytes/3` (code, CJK-heavy text) or `bytes/2`
   tail; the middle is dropped with a marker instead of exhausting memory.
 - **Local only.** No telemetry, no network calls.
 
+## Limits
+
+Known limits, stated rather than hidden:
+
+- **No command timeout.** A child that never exits keeps vtok waiting; the
+  agent hook that launches vtok has its own timeout. The V stdlib command
+  API used here cannot kill a child from a watchdog without racing.
+- **One unbounded line.** Output is captured as an 8 MiB head and 4 MiB tail,
+  but a single line with no newline is buffered in full by the stdlib reader
+  before vtok can bound it.
+- **Whole-file inputs remain in `cat` and `sort`** (their output is the whole
+  input, or a reordering of it). `head`, `tail`, `grep` and `wc` stream.
+- **No API proxy.** vtok compresses command output, not provider traffic.
+- **Token counts are estimates** from a byte ratio, not a tokenizer.
+- **`vtok mcp --http` is a local service.** It binds loopback by default,
+  rejects non-localhost browser origins, and optionally requires a bearer
+  token; it is not meant to be exposed to a network as is.
+
 ## How savings are counted
 
 - Tokens are estimated as `bytes / 4`: a rough estimate, not a tokenizer.

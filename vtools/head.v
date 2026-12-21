@@ -63,6 +63,11 @@ pub fn head(args []string) ToolResult {
 			}
 			out += '==> ${head_display_name(file)} <==\n'
 		}
+		if os.is_dir(file) {
+			out += "head: cannot open '${file}' for reading: Is a directory\n"
+			failed = true
+			continue
+		}
 		mut reader := new_line_reader(file) or {
 			if os.exists(file) {
 				out += "head: cannot open '${file}' for reading: ${err.msg()}\n"

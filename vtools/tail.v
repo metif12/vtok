@@ -63,6 +63,11 @@ pub fn tail(args []string) ToolResult {
 			}
 			out += '==> ${tail_display_name(file)} <==\n'
 		}
+		if os.is_dir(file) {
+			out += "tail: cannot open '${file}' for reading: Is a directory\n"
+			failed = true
+			continue
+		}
 		mut reader := new_line_reader(file) or {
 			if os.exists(file) {
 				out += "tail: cannot open '${file}' for reading: ${err.msg()}\n"

@@ -50,19 +50,39 @@ pub fn wc(args []string) ToolResult {
 	mut total_words := 0
 	mut total_bytes := 0
 	for path in files {
-		text := read_arg(path) or {
-			if os.is_dir(path) {
-				out += 'wc: ${path}: Is a directory\n'
-			} else {
-				out += 'wc: ${path}: No such file or directory\n'
-			}
+		if os.is_dir(path) {
+			out += 'wc: ${path}: Is a directory\n'
 			exit_code = 1
 			continue
 		}
-		counts := wc_counts(text)
-		lines := counts[0]
-		words := counts[1]
-		bytes := counts[2]
+		mut reader := new_line_reader(path) or {
+			out += 'wc: ${path}: No such file or directory\n'
+			exit_code = 1
+			continue
+		}
+		mut line_count := 0
+		mut word_count := 0
+		mut byte_count := 0
+		mut in_word := false
+		for {
+			raw := reader.next() or { break }
+			byte_count += raw.len
+			for ch in raw.bytes() {
+				if ch == u8(`\n`) {
+					line_count++
+				}
+				if wc_is_space(ch) {
+					in_word = false
+				} else if !in_word {
+					in_word = true
+					word_count++
+				}
+			}
+		}
+		reader.close()
+		lines := line_count
+		words := word_count
+		bytes := byte_count
 		total_lines += lines
 		total_words += words
 		total_bytes += bytes
@@ -99,27 +119,6 @@ pub fn wc(args []string) ToolResult {
 		output:    out
 		exit_code: exit_code
 	}
-}
-
-// wc_counts returns [lines, words, bytes] for text. Lines are newline
-// characters and words are whitespace-separated runs, like GNU wc.
-fn wc_counts(text string) []int {
-	mut lines := 0
-	mut words := 0
-	mut in_word := false
-	for i := 0; i < text.len; i++ {
-		ch := text[i]
-		if ch == u8(`\n`) {
-			lines++
-		}
-		if wc_is_space(ch) {
-			in_word = false
-		} else if !in_word {
-			in_word = true
-			words++
-		}
-	}
-	return [lines, words, text.len]
 }
 
 // wc_is_space reports whether ch is whitespace for word counting.

@@ -72,19 +72,21 @@ pub fn grep(args []string) ToolResult {
 				continue
 			}
 			for file in walk_files(path) {
-				text := read_arg(file) or {
+				selected := grep_stream(file, file, true, pattern, icase, invert,
+					line_numbers, count_only, mut out_lines) or {
 					out_lines << 'grep: ${file}: No such file or directory'
 					had_error = true
-					continue
+					-1
 				}
-				selected := grep_one(text, file, true, pattern, icase, invert, line_numbers, count_only, mut out_lines)
 				if selected > 0 {
 					matched_any = true
 				}
 			}
 			continue
 		}
-		text := read_arg(path) or {
+		src_show := show_name && path != '-'
+		selected := grep_stream(path, path, src_show, pattern, icase, invert, line_numbers,
+			count_only, mut out_lines) or {
 			if os.is_dir(path) {
 				out_lines << 'grep: ${path}: Is a directory'
 			} else if os.exists(path) {
@@ -93,10 +95,8 @@ pub fn grep(args []string) ToolResult {
 				out_lines << 'grep: ${path}: No such file or directory'
 			}
 			had_error = true
-			continue
+			-1
 		}
-		src_show := show_name && path != '-'
-		selected := grep_one(text, path, src_show, pattern, icase, invert, line_numbers, count_only, mut out_lines)
 		if selected > 0 {
 			matched_any = true
 		}
@@ -123,21 +123,33 @@ pub fn grep(args []string) ToolResult {
 	}
 }
 
-// grep_one searches one input text and appends what grep prints for it to
-// out. It returns the number of selected lines.
-fn grep_one(text string, name string, show_name bool, pattern string, icase bool, invert bool, line_numbers bool, count_only bool, mut out []string) int {
+// grep_stream searches one input streamed from path and appends what grep
+// prints for it to out. It returns the number of selected lines.
+fn grep_stream(path string, name string, show_name bool, pattern string, icase bool, invert bool, line_numbers bool, count_only bool, mut out []string) !int {
+	mut reader := new_line_reader(path)!
+	defer {
+		reader.close()
+	}
 	needle := if icase { pattern.to_lower() } else { pattern }
 	name_prefix := if show_name { '${name}:' } else { '' }
-	lines := split_lines(text)
 	mut selected := 0
-	for idx, line in lines {
+	mut idx := 0
+	for {
+		raw := reader.next() or { break }
+		idx++
+		mut line := raw
+		if line.ends_with('\n') {
+			line = line[..line.len - 1]
+		}
+		if line.ends_with('\r') {
+			line = line[..line.len - 1]
+		}
 		hit := grep_hit(line, needle, icase)
 		if hit != invert {
 			selected++
 			if !count_only {
 				if line_numbers {
-					num := idx + 1
-					out << '${name_prefix}${num}:${line}'
+					out << '${name_prefix}${idx}:${line}'
 				} else {
 					out << '${name_prefix}${line}'
 				}
