@@ -18,6 +18,8 @@ pub fn help() {
 	println('  vtok --json <command>     run and print a JSON envelope')
 	println('  vtok gain [options]       show what vtok saved')
 	println('  vtok init [options]       install an agent hook')
+	println('  vtok hook <agent> ...     answer an agent hook call')
+	println('  vtok rewrite <command>    print the vtok form of a command, or nothing')
 	println('  vtok version              print the version')
 	println('  vtok tools                list commands that work without the real tool')
 	println('  vtok --builtin <tool>     force a builtin instead of the real executable')
