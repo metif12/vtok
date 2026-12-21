@@ -15,6 +15,7 @@ pub fn help() {
 	println('  vtok config [--json]      show settings (--init writes the defaults)')
 	println('  vtok completion <shell>   print bash, zsh, fish or PowerShell completion')
 	println('  vtok benchmark [--json]   compression ratios of the golden corpus')
+	println('  vtok proxy --upstream URL forward API traffic, optional history compression')
 	println('  vtok --json <command>     run and print a JSON envelope')
 	println('  vtok gain [options]       show what vtok saved')
 	println('  vtok init [options]       install an agent hook')

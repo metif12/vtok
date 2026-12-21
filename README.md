@@ -118,6 +118,7 @@ vtok version
 | `vtok config [--json]` | Show settings (`--init` writes defaults) |
 | `vtok completion <shell>` | Print bash, zsh, fish or PowerShell completion |
 | `vtok benchmark [--json]` | Compression ratios of the golden corpus |
+| `vtok proxy --upstream URL` | Forward API traffic, optional history compression |
 | `vtok init [options]` | Install an agent hook or print a rules snippet |
 | `vtok tools` | List the builtin tools |
 | `vtok --builtin <tool>` | Force a builtin instead of the real executable |
@@ -310,6 +311,19 @@ set `VTOK_TOKEN_ESTIMATOR=bytes/3` (code, CJK-heavy text) or `bytes/2`
   tail; the middle is dropped with a marker instead of exhausting memory.
 - **Local only.** No telemetry, no network calls.
 
+## Proxy
+
+`vtok proxy --upstream URL [--port PORT] [--compress-history N]` forwards
+API requests to the upstream unchanged and records what went through. With
+`--compress-history N`, the tool results older than the last N messages of a
+conversation are cached and replaced by a `vtok recall` pointer, for both
+OpenAI-style (`tool` messages) and Anthropic-style (`tool_result` blocks)
+bodies.
+
+It is off by default and opt-in on purpose: the rewritten request is
+re-encoded, which can cost the upstream's prompt cache for that request, so
+turn it on deliberately and measure with `vtok gain`/`vtok session`.
+
 ## Limits
 
 Known limits, stated rather than hidden:
@@ -322,7 +336,8 @@ Known limits, stated rather than hidden:
   before vtok can bound it.
 - **Whole-file inputs remain in `cat` and `sort`** (their output is the whole
   input, or a reordering of it). `head`, `tail`, `grep` and `wc` stream.
-- **No API proxy.** vtok compresses command output, not provider traffic.
+- **The proxy does not stream.** A streamed (SSE) upstream answer is returned
+  whole once the upstream finishes.
 - **Token counts are estimates** from a byte ratio, not a tokenizer.
 - **`vtok mcp --http` is a local service.** It binds loopback by default,
   rejects non-localhost browser origins, and optionally requires a bearer
