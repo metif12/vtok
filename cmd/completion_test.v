@@ -34,4 +34,6 @@ fn test_completion_unknown_shell() {
 	assert completion_cmd([])! == 2
 	assert completion_cmd(['nope'])! == 2
 	assert completion_cmd(['bash'])! == 0
+	assert completion_cmd(['-h'])! == 0
+	assert completion_cmd(['--help'])! == 0
 }

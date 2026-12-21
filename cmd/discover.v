@@ -77,12 +77,28 @@ pub fn discover_cmd(args []string) !int {
 		return 1
 	}
 	items := discover_scan(text)
+	selected := discover_select(items, all, top)
 	if as_json {
-		println(json2.encode(items))
+		println(json2.encode(selected))
 		return 0
 	}
-	println(discover_render(items, all, top))
+	println(discover_render(selected))
 	return 0
+}
+
+// discover_select applies --all and --top, so text and JSON agree.
+fn discover_select(items []Discovered, all bool, top int) []Discovered {
+	mut selected := []Discovered{}
+	for item in items {
+		if selected.len >= top {
+			break
+		}
+		if !all && item.vtok == '' {
+			continue
+		}
+		selected << item
+	}
+	return selected
 }
 
 // discover_count parses the --top value: plain digits, short enough not to
@@ -168,11 +184,11 @@ pub fn discover_scan(text string) []Discovered {
 }
 
 // discover_render formats the scan: a header with the compressible share and
-// the most frequent commands.
-pub fn discover_render(items []Discovered, all bool, top int) string {
+// the selected commands.
+pub fn discover_render(selected []Discovered) string {
 	mut total := 0
 	mut compressible := 0
-	for item in items {
+	for item in selected {
 		total += item.count
 		if item.vtok != '' {
 			compressible += item.count
@@ -180,19 +196,11 @@ pub fn discover_render(items []Discovered, all bool, top int) string {
 	}
 	pct := if total == 0 { 0.0 } else { f64(compressible) * 100.0 / f64(total) }
 	mut lines := []string{}
-	lines << 'discover: ${total} commands in history, ${compressible} compressible (${pct:.1f}%)'
-	mut shown := 0
-	for item in items {
-		if shown >= top {
-			break
-		}
-		if !all && item.vtok == '' {
-			continue
-		}
+	lines << 'discover: ${total} commands shown, ${compressible} compressible (${pct:.1f}%)'
+	for item in selected {
 		lines << '  ${item.count:6}  ${item.command}'
-		shown++
 	}
-	if shown == 0 {
+	if selected.len == 0 {
 		lines << '  (nothing vtok would rewrite)'
 	}
 	return lines.join('\n')

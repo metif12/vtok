@@ -253,7 +253,9 @@ fn git_compress_log(raw string, cmd string) string {
 		trimmed := line.trim_space()
 		if in_message {
 			if subject == '' && trimmed != '' {
+				// The subject is printed, so it is not hidden.
 				subject = trimmed
+				continue
 			}
 		} else if trimmed == '' {
 			in_message = true

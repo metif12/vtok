@@ -6,6 +6,10 @@ const completion_words = ['gain', 'init', 'rewrite', 'hook', 'version', 'tools',
 
 // completion_cmd prints a completion script for one shell.
 pub fn completion_cmd(args []string) !int {
+	if args.len == 1 && (args[0] == '-h' || args[0] == '--help') {
+		println('usage: vtok completion <bash|zsh|fish|powershell>')
+		return 0
+	}
 	if args.len == 0 {
 		eprintln('usage: vtok completion <bash|zsh|fish|powershell>')
 		return 2

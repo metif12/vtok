@@ -42,12 +42,16 @@ fn test_discover_scan_counts_and_rewrites() {
 
 fn test_discover_render() {
 	items := discover_scan(history_fixture())
-	text := discover_render(items, false, 20)
-	assert text.starts_with('discover: 7 commands in history, 6 compressible (85.7%)')
+	text := discover_render(discover_select(items, false, 20))
+	assert text.starts_with('discover: 6 commands shown, 6 compressible (100.0%)')
 	assert text.contains('git status')
 	assert !text.contains('rm -rf build')
-	everything := discover_render(items, true, 20)
+	everything := discover_render(discover_select(items, true, 20))
 	assert everything.contains('rm -rf build')
+	// --top limits the selection for text and JSON alike.
+	capped := discover_select(items, true, 1)
+	assert capped.len == 1
+	assert capped[0].command == 'git status'
 }
 
 fn test_discover_cmd_reads_a_file() {
