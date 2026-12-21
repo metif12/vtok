@@ -133,10 +133,15 @@ vtok is missing, times out or answers badly, the command runs as typed.
 
 ```sh
 vtok init                # install the OpenCode plugin
+vtok init --claude       # merge a PreToolUse hook into ~/.claude/settings.json
 vtok init --rules        # print a rules snippet for AGENTS.md / CLAUDE.md
 vtok init --dry-run      # show what would be written
 vtok init --force        # overwrite a differing plugin
 ```
+
+For Claude Code the hook runs `vtok hook claude`, which reads the event JSON
+from stdin and returns an `updatedInput` that rewrites the shell command. The
+merge is idempotent and leaves other settings and hooks untouched.
 
 The plugin rewrites only command families vtok has a filter for, and leaves
 everything else as typed. Compound lines are rewritten one safe segment at a

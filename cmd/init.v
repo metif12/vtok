@@ -11,15 +11,23 @@ pub fn init_hook(args []string) !int {
 	mut dry_run := false
 	mut force := false
 	mut rules := false
+	mut claude := false
 	for a in args {
 		match a {
-			'--opencode' { rules = false }
+			'--opencode' {
+				rules = false
+				claude = false
+			}
+			'--claude' {
+				claude = true
+				rules = false
+			}
 			'--rules' { rules = true }
 			'--dry-run' { dry_run = true }
 			'--force' { force = true }
 			else {
 				eprintln('vtok init: unknown option ${a}')
-				eprintln('usage: vtok init [--opencode|--rules] [--dry-run] [--force]')
+				eprintln('usage: vtok init [--opencode|--claude|--rules] [--dry-run] [--force]')
 				return 2
 			}
 		}
@@ -27,6 +35,9 @@ pub fn init_hook(args []string) !int {
 	if rules {
 		println(rules_snippet())
 		return 0
+	}
+	if claude {
+		return install_claude_hook(dry_run)!
 	}
 	path := opencode_plugin_path()
 	content := opencode_plugin_ts.to_string()

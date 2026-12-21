@@ -21,8 +21,11 @@ fn hook_answer(command string) string {
 // and the agent-agnostic `vtok hook generic <command>` answer with JSON on
 // stdout and always exit 0, so a broken vtok can never block a tool call.
 pub fn hook(args []string) !int {
+	if args.len > 0 && args[0] == 'claude' {
+		return hook_claude()!
+	}
 	if args.len < 2 || (args[0] != 'opencode' && args[0] != 'generic') {
-		eprintln('usage: vtok hook opencode|generic <command>')
+		eprintln('usage: vtok hook claude | vtok hook opencode|generic <command>')
 		return 2
 	}
 	print(hook_answer(args[args.len - 1]))
