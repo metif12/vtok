@@ -51,6 +51,73 @@ pub fn split_lines(text string) []string {
 	return lines
 }
 
+// LineReader streams a file line by line so a tool that needs only part of a
+// huge file never holds all of it. Lines come back with their terminator, so
+// callers can reproduce the input exactly.
+pub struct LineReader {
+mut:
+	file      os.File
+	owns_file bool
+	buf       []u8
+	pending   []u8
+	eof       bool
+}
+
+// new_line_reader opens path for streaming; '-' reads stdin.
+pub fn new_line_reader(path string) !LineReader {
+	if path == '-' {
+		return LineReader{
+			pending: os.get_raw_stdin()
+			eof:     true
+		}
+	}
+	return LineReader{
+		file:      os.open(path)!
+		owns_file: true
+		buf:       []u8{len: 64 * 1024}
+	}
+}
+
+// next returns the next line including its line ending, or none at EOF.
+pub fn (mut r LineReader) next() ?string {
+	for {
+		mut idx := -1
+		for i in 0 .. r.pending.len {
+			if r.pending[i] == `\n` {
+				idx = i
+				break
+			}
+		}
+		if idx >= 0 {
+			line := r.pending[..idx + 1].bytestr()
+			r.pending = r.pending[idx + 1..].clone()
+			return line
+		}
+		if r.eof {
+			if r.pending.len == 0 {
+				return none
+			}
+			line := r.pending.bytestr()
+			r.pending = []u8{}
+			return line
+		}
+		n := r.file.read(mut r.buf) or { 0 }
+		if n <= 0 {
+			r.eof = true
+		} else {
+			r.pending << r.buf[..n]
+		}
+	}
+	return none
+}
+
+// close releases the file, if this reader opened one.
+pub fn (mut r LineReader) close() {
+	if r.owns_file {
+		r.file.close()
+	}
+}
+
 // walk_files returns every file below dir, recursively and sorted. Links are
 // not followed, so a link cycle cannot loop forever.
 pub fn walk_files(dir string) []string {

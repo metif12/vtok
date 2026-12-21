@@ -63,7 +63,7 @@ pub fn tail(args []string) ToolResult {
 			}
 			out += '==> ${tail_display_name(file)} <==\n'
 		}
-		content := read_arg(file) or {
+		mut reader := new_line_reader(file) or {
 			if os.exists(file) {
 				out += "tail: cannot open '${file}' for reading: ${err.msg()}\n"
 			} else {
@@ -72,45 +72,26 @@ pub fn tail(args []string) ToolResult {
 			failed = true
 			continue
 		}
-		out += tail_last_lines(content, count)
+		// Keep only the last `count` lines: the buffer is trimmed in bulk so
+		// the cost stays linear in the input.
+		mut ring := []string{}
+		for {
+			line := reader.next() or { break }
+			ring << line
+			if count <= 0 {
+				ring.clear()
+			} else if ring.len >= count * 2 {
+				ring = ring[ring.len - count..].clone()
+			}
+		}
+		reader.close()
+		start := if ring.len > count { ring.len - count } else { 0 }
+		out += ring[start..].join('')
 	}
 	return ToolResult{
 		output:    out
 		exit_code: if failed { 1 } else { 0 }
 	}
-}
-
-// tail_last_lines returns the last n lines of text as raw bytes.
-fn tail_last_lines(text string, n int) string {
-	if n <= 0 || text == '' {
-		return ''
-	}
-	mut newlines := 0
-	for i in 0 .. text.len {
-		if text[i] == `\n` {
-			newlines++
-		}
-	}
-	mut line_count := newlines
-	if text[text.len - 1] != `\n` {
-		line_count++
-	}
-	if n >= line_count {
-		return text
-	}
-	start_line := line_count - n
-	mut seen := 0
-	mut offset := 0
-	for i in 0 .. text.len {
-		if text[i] == `\n` {
-			seen++
-			if seen == start_line {
-				offset = i + 1
-				break
-			}
-		}
-	}
-	return text[offset..]
 }
 
 // tail_display_name is the GNU header name for one input argument.

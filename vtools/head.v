@@ -63,7 +63,7 @@ pub fn head(args []string) ToolResult {
 			}
 			out += '==> ${head_display_name(file)} <==\n'
 		}
-		content := read_arg(file) or {
+		mut reader := new_line_reader(file) or {
 			if os.exists(file) {
 				out += "head: cannot open '${file}' for reading: ${err.msg()}\n"
 			} else {
@@ -72,29 +72,18 @@ pub fn head(args []string) ToolResult {
 			failed = true
 			continue
 		}
-		out += head_first_lines(content, count)
+		mut n := 0
+		for n < count {
+			line := reader.next() or { break }
+			out += line
+			n++
+		}
+		reader.close()
 	}
 	return ToolResult{
 		output:    out
 		exit_code: if failed { 1 } else { 0 }
 	}
-}
-
-// head_first_lines returns the first n lines of text as raw bytes.
-fn head_first_lines(text string, n int) string {
-	if n <= 0 {
-		return ''
-	}
-	mut seen := 0
-	for i in 0 .. text.len {
-		if text[i] == `\n` {
-			seen++
-			if seen == n {
-				return text[..i + 1]
-			}
-		}
-	}
-	return text
 }
 
 // head_display_name is the GNU header name for one input argument.
