@@ -1,6 +1,7 @@
 module cache
 
 import os
+import time
 
 // cache_test_dir points the cache at a fresh temp directory for one test.
 // Every test in this file sets its own directory, so no restore is needed.
@@ -75,11 +76,54 @@ fn test_prune_by_entries_and_bytes() {
 	for i in 1 .. 4 {
 		stored << store('entry ${i}\n', 'cmd ${i}') or { panic(err) }
 	}
-	prune(2, i64(1 << 30))
+	// Judge pruning as if an hour had passed: fresh entries are protected.
+	later := time.now().unix() + 3600
+	prune_entries(2, i64(1 << 30), later)
 	assert ids() == [stored[1], stored[2]]
 	// A byte budget smaller than one entry keeps only the newest.
-	prune(100, i64(5))
+	prune_entries(100, i64(5), later)
 	assert ids() == [stored[2]]
+}
+
+fn test_prune_keeps_fresh_entries() {
+	dir := cache_test_dir('fresh')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	mut stored := []string{}
+	for i in 1 .. 4 {
+		stored << store('entry ${i}\n', 'cmd ${i}') or { panic(err) }
+	}
+	// Would delete everything but the newest if the entries were old.
+	prune(1, i64(1))
+	assert ids() == stored
+}
+
+fn test_prune_removes_old_orphan_metadata() {
+	dir := cache_test_dir('orphan')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	outputs := os.join_path(dir, 'outputs')
+	os.mkdir_all(outputs) or { panic(err) }
+	orphan := os.join_path(outputs, '1700000000000-1.json')
+	os.write_file(orphan, '{"id":"1700000000000-1"}') or { panic(err) }
+	// Fresh orphans are protected, old ones are removed.
+	prune_entries(10, i64(1 << 30), time.now().unix())
+	assert os.exists(orphan)
+	prune_entries(10, i64(1 << 30), time.now().unix() + 3600)
+	assert !os.exists(orphan)
+}
+
+fn test_store_leaves_no_temp_files() {
+	dir := cache_test_dir('tmp_clean')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	store('data', 'cmd') or { panic(err) }
+	for entry in os.ls(os.join_path(dir, 'outputs')) or { []string{} } {
+		assert !entry.ends_with('.tmp'), 'leftover ${entry}'
+	}
 }
 
 fn test_legacy_numeric_ids_still_read() {

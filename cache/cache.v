@@ -5,6 +5,13 @@ import os
 import stats
 import time
 
+// cache_prune_grace is how many seconds a fresh entry is immune from
+// pruning, so another process cannot delete an entry while it is written.
+const cache_prune_grace = i64(60)
+
+// claim_attempts bounds how many id suffixes one store tries before giving up.
+const claim_attempts = 1000
+
 // Defaults for the bounded raw-output cache. Entries are pruned oldest first
 // once either limit is exceeded.
 pub const default_max_entries = 100
@@ -52,18 +59,28 @@ pub fn normalize(id string) string {
 	return text
 }
 
-// new_id returns an id no other running vtok can pick: millisecond time plus
-// the process id, with a counter suffix when this process already used that
-// pair. Two concurrent runs therefore cannot overwrite each other.
-fn new_id() string {
+// Claim is one exclusively created id and its open metadata file.
+struct Claim {
+	id   string
+	file os.File
+}
+
+// claim_id reserves an id by atomically creating its metadata file with
+// O_CREAT|O_EXCL and returns the open handle. Because the create is atomic in
+// the OS, no other thread or process can claim the same id, whatever its pid.
+// A suffix is tried when the millisecond is already taken.
+fn claim_id() ?Claim {
 	base := '${time.now().unix_milli()}-${os.getpid()}'
-	mut id := base
-	mut n := 1
-	for os.exists(entry_file(id)) {
-		id = '${base}-${n}'
-		n++
+	for n in 0 .. claim_attempts {
+		id := if n == 0 { base } else { '${base}-${n}' }
+		if f := os.open_file(meta_file(id), 'wx') {
+			return Claim{
+				id:   id
+				file: f
+			}
+		}
 	}
-	return id
+	return none
 }
 
 fn entry_file(id string) string {
@@ -111,15 +128,29 @@ pub fn store_with(raw string, cmd string, max_entries int, max_bytes i64) !strin
 		return ''
 	}
 	os.mkdir_all(dir())!
-	id := new_id()
-	os.write_file(entry_file(id), raw)!
-	meta := Entry{
+	claim := claim_id() or { return error('could not claim a cache id') }
+	id := claim.id
+	mut meta := claim.file
+	meta_entry := Entry{
 		id:   id
 		cmd:  cmd
 		ts:   time.now().unix()
 		size: raw.len
 	}
-	os.write_file(meta_file(id), json2.encode(meta, escape_unicode: true))!
+	// The metadata file is the claim, filled before the output is published:
+	// a visible .txt always has metadata. The output goes through a temporary
+	// name and a rename, so a concurrent reader sees either nothing or all of it.
+	meta.writeln(json2.encode(meta_entry, escape_unicode: true)) or {
+		meta.close()
+		return error(err.msg())
+	}
+	meta.close()
+	tmp := entry_file(id) + '.tmp'
+	os.write_file(tmp, raw) or {
+		os.rm(tmp) or {}
+		return error(err.msg())
+	}
+	os.mv(tmp, entry_file(id))!
 	prune(max_entries, max_bytes)
 	return id
 }
@@ -140,7 +171,7 @@ pub fn entry(id string) ?Entry {
 		return none
 	}
 	text := os.read_file(meta_file(key)) or { return none }
-	return json2.decode[Entry](text) or { return none }
+	return json2.decode[Entry](text.trim_space()) or { return none }
 }
 
 // list returns the metadata of every cached entry, oldest first.
@@ -178,9 +209,17 @@ fn file_size(path string) i64 {
 	return info.size
 }
 
-// prune removes the oldest entries until both limits hold. A failure to
-// remove one entry stops the walk instead of looping forever.
+// prune removes the oldest entries until both limits hold, judged at the
+// current time.
 pub fn prune(max_entries int, max_bytes i64) {
+	prune_entries(max_entries, max_bytes, time.now().unix())
+}
+
+// prune_entries removes the oldest entries until both limits hold. Entries
+// modified within cache_prune_grace of now are never removed: another process
+// may still be writing them. A failure to remove one entry stops the walk
+// instead of looping forever.
+fn prune_entries(max_entries int, max_bytes i64, now i64) {
 	all := ids()
 	mut sizes := map[string]i64{}
 	mut total := i64(0)
@@ -196,10 +235,30 @@ pub fn prune(max_entries int, max_bytes i64) {
 		if remaining <= 1 || (remaining <= max_entries && total <= max_bytes) {
 			break
 		}
+		info := os.stat(entry_file(id)) or { continue }
+		if now - info.mtime < cache_prune_grace {
+			continue
+		}
 		os.rm(entry_file(id)) or { break }
 		os.rm(meta_file(id)) or {}
 		total -= sizes[id]
 		remaining--
+	}
+	// Metadata left behind by an interrupted store is removed once it is old
+	// enough that no writer can still be filling it.
+	for name in os.ls(dir()) or { []string{} } {
+		if !name.ends_with('.json') {
+			continue
+		}
+		id := name[..name.len - 5]
+		if os.exists(entry_file(id)) {
+			continue
+		}
+		info := os.stat(os.join_path(dir(), name)) or { continue }
+		if now - info.mtime < cache_prune_grace {
+			continue
+		}
+		os.rm(os.join_path(dir(), name)) or {}
 	}
 }
 
