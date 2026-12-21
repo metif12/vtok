@@ -73,22 +73,16 @@ fn cache_hint(text string, id string, raw_len int) string {
 	return text + sep + hint
 }
 
-// run_outcome runs argv, compresses its output unless bypass is set, caches
-// the raw text and records the savings. It prints nothing.
-pub fn run_outcome(argv []string, opts RunOptions) !RunOutcome {
-	if argv.len == 0 {
-		return error('no command given')
-	}
+// finish_outcome compresses raw unless bypass is set, caches the raw text,
+// records the savings and returns what the agent would read. It prints
+// nothing, so both the command wrapper and the forced builtin share it.
+pub fn finish_outcome(argv []string, raw string, exit_code int, opts RunOptions) RunOutcome {
 	cmd_text := argv.join(' ')
-	res := execute(argv) or {
-		return error("cannot run '${cmd_text}': ${err.msg()}")
-	}
 	cfg := config.load().normalized()
-	raw := res.output
 	mut text := raw
 	mut label := 'passthrough'
 	if !opts.bypass {
-		c := filter.compress_exit(argv, raw, res.exit_code)
+		c := filter.compress_exit(argv, raw, exit_code)
 		text = c.text
 		label = c.label
 		if !c.applied && cfg.generic {
@@ -110,11 +104,11 @@ pub fn run_outcome(argv []string, opts RunOptions) !RunOutcome {
 		filter: label
 		raw:    raw.len
 		out:    text.len
-		exit:   res.exit_code
+		exit:   exit_code
 		cwd:    os.getwd()
 	}) or { eprintln('vtok: stats not recorded: ${err.msg()}') }
 	return RunOutcome{
-		exit:   res.exit_code
+		exit:   exit_code
 		raw:    raw.len
 		out:    text.len
 		saved:  raw.len - text.len
@@ -122,6 +116,17 @@ pub fn run_outcome(argv []string, opts RunOptions) !RunOutcome {
 		cache:  cache_id
 		text:   text
 	}
+}
+
+// run_outcome runs argv and finishes it. It prints nothing.
+pub fn run_outcome(argv []string, opts RunOptions) !RunOutcome {
+	if argv.len == 0 {
+		return error('no command given')
+	}
+	res := execute(argv) or {
+		return error("cannot run '${argv.join(' ')}': ${err.msg()}")
+	}
+	return finish_outcome(argv, res.output, res.exit_code, opts)
 }
 
 // run_command runs argv, compresses its output unless bypass is set, records

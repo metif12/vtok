@@ -1,6 +1,7 @@
 module vtools
 
 import os
+import strings
 
 // cat is the builtin cat(1) entry point.
 pub fn cat(args []string) ToolResult {
@@ -45,17 +46,30 @@ pub fn cat(args []string) ToolResult {
 			out += content
 			continue
 		}
-		for i in 0 .. content.len {
+		// Copy whole line chunks instead of one byte at a time: numbering
+		// stays on the concatenated stream, but the cost is linear.
+		mut numbered := strings.new_builder(content.len + 16)
+		mut i := 0
+		for i < content.len {
 			if at_line_start {
-				out += cat_line_number(line_no)
+				numbered.write_string(cat_line_number(line_no))
 				line_no++
 				at_line_start = false
 			}
-			out += content[i..i + 1]
-			if content[i] == `\n` {
+			mut end := i
+			for end < content.len && content[end] != `\n` {
+				end++
+			}
+			if end < content.len {
+				numbered.write_string(content[i..end + 1])
 				at_line_start = true
+				i = end + 1
+			} else {
+				numbered.write_string(content[i..])
+				i = content.len
 			}
 		}
+		out += numbered.str()
 	}
 	return ToolResult{
 		output:    out

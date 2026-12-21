@@ -207,10 +207,11 @@ pub fn mcp_cmd(args []string) !int {
 }
 
 fn mcp_help() {
-	println('usage: vtok mcp [--http [ADDR]]')
+	println('usage: vtok mcp [--http [ADDR] [--token TOKEN]]')
 	println('')
 	println('Serves MCP over stdio by default, or over Streamable HTTP')
 	println('(POST /mcp, JSON responses) on 127.0.0.1:8080 with --http.')
+	println('--token (or VTOK_MCP_TOKEN) requires Authorization: Bearer TOKEN.')
 }
 
 // mcp_handle answers one request line. Notifications get '' because the
@@ -581,12 +582,13 @@ fn mcp_stats(args map[string]json2.Any) McpCallResult {
 	records := stats.load()
 	mode := (args['mode'] or { json2.Any('summary') }).str()
 	limit := (args['limit'] or { json2.Any(stats.history_limit) }).int()
+	est := token_estimator()
 	text := match mode {
-		'json' { stats.render_json(stats.summarize(records)) }
+		'json' { stats.render_json_with(stats.summarize(records), est) }
 		'daily' { stats.render_daily(records) }
 		'graph' { stats.render_graph(records) }
 		'history' { stats.render_history(records, limit) }
-		else { stats.render_summary(stats.summarize(records)) }
+		else { stats.render_summary_with(stats.summarize(records), est) }
 	}
 	return mcp_tool_text(text + '\n', false)
 }

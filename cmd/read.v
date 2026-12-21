@@ -1,6 +1,7 @@
 module cmd
 
 import cache
+import filter
 import json2
 import os
 
@@ -395,7 +396,7 @@ fn read_window(content string, path string) string {
 	for i in 0 .. read_head {
 		out << lines[i]
 	}
-	out << '... [${hidden} lines hidden, vtok read ${path} --full for everything]'
+	out << '... [${hidden} lines hidden, run ${filter.command_text(['vtok', 'read', path, '--full'])} for everything]'
 	for i in lines.len - read_tail .. lines.len {
 		out << lines[i]
 	}

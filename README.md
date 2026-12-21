@@ -217,6 +217,9 @@ first. `stats.jsonl` rotates to `stats.jsonl.1` at 10 MB.
 `vtok mcp --http [ADDR]` serves the same protocol over Streamable HTTP
 instead: POST `/mcp` with JSON responses (no SSE stream, no sessions), bound
 to `127.0.0.1:8080` by default, with localhost-only `Origin` validation.
+`--token TOKEN` (or `VTOK_MCP_TOKEN`) additionally requires
+`Authorization: Bearer TOKEN`, which matters before binding a non-loopback
+address.
 Tools:
 
 | Tool | Arguments |

@@ -18,6 +18,15 @@ fn test_completion_scripts() {
 	assert pwsh.contains("'mcp'")
 }
 
+fn test_completion_lists_every_dispatched_command() {
+	// Every first argument dispatch knows must be offered, and benchmark was
+	// once missing because it was added after this list.
+	for word in ['gain', 'init', 'rewrite', 'hook', 'version', 'tools', 'bypass', 'recall', 'read',
+		'mcp', 'session', 'discover', 'config', 'completion', 'benchmark'] {
+		assert word in completion_words, '${word} missing from completion'
+	}
+}
+
 fn test_completion_unknown_shell() {
 	if _ := completion_script('nope') {
 		assert false, 'an unknown shell must not get a script'

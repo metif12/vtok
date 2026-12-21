@@ -51,6 +51,28 @@ fn test_mcp_http_rejects() {
 		'')).status() == .bad_request
 }
 
+fn test_mcp_http_bearer_token() {
+	body := '{"jsonrpc":"2.0","id":1,"method":"ping"}'
+	open := mcp_http_response_with(mcp_http_req(.post, '/mcp', body, 'application/json', '', ''),
+		'')
+	assert open.status() == .ok
+
+	locked := mcp_http_response_with(mcp_http_req(.post, '/mcp', body, 'application/json', '',
+		''), 'secret')
+	assert locked.status() == .unauthorized
+
+	mut header := http.Header{}
+	header.add(.content_type, 'application/json')
+	header.add_custom('Authorization', 'Bearer secret') or { panic(err) }
+	authed := mcp_http_response_with(http.Request{
+		method: .post
+		url:    '/mcp'
+		header: header
+		data:   body
+	}, 'secret')
+	assert authed.status() == .ok
+}
+
 fn test_mcp_http_origin_and_protocol_helpers() {
 	assert mcp_http_origin_ok('')
 	assert mcp_http_origin_ok('http://localhost:3000')

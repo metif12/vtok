@@ -2,7 +2,7 @@ module cmd
 
 // completion_words is every first argument the CLI understands.
 const completion_words = ['gain', 'init', 'rewrite', 'hook', 'version', 'tools', 'bypass', 'recall',
-	'read', 'mcp', 'session', 'discover', 'config', 'completion', 'help']
+	'read', 'mcp', 'session', 'discover', 'config', 'completion', 'benchmark', 'help']
 
 // completion_cmd prints a completion script for one shell.
 pub fn completion_cmd(args []string) !int {

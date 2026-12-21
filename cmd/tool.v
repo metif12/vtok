@@ -1,6 +1,5 @@
 module cmd
 
-import filter
 import vtools
 
 // tool_cmd runs a builtin tool directly, even when a real executable with the
@@ -20,7 +19,8 @@ pub fn tool_cmd(args []string) !int {
 	r := tool(args[1..])
 	mut argv := [name]
 	argv << args[1..]
-	c := filter.compress(argv, r.output)
-	print(c.text)
-	return r.exit_code
+	// The same pipeline as the wrapper: filter, cache, stats, exit code.
+	outcome := finish_outcome(argv, r.output, r.exit_code, RunOptions{})
+	print(outcome.text)
+	return outcome.exit
 }

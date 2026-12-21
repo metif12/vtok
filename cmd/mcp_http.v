@@ -1,22 +1,35 @@
 module cmd
 
 import net.http
+import os
 
 // mcp_http_path is the single MCP endpoint served over HTTP.
 const mcp_http_path = '/mcp'
 
 // McpHttpHandler serves the JSON-RPC handler over the Streamable HTTP
 // transport: POST with JSON responses, no SSE stream and no sessions.
-pub struct McpHttpHandler {}
+// A non-empty token requires an `Authorization: Bearer <token>` header.
+pub struct McpHttpHandler {
+pub:
+	token string
+}
 
 // handle answers one HTTP request.
 pub fn (h McpHttpHandler) handle(req http.Request) http.Response {
-	return mcp_http_response(req)
+	if h.token == '' {
+		return mcp_http_response(req)
+	}
+	return mcp_http_response_with(req, h.token)
 }
 
-// mcp_http_response is the testable core: status, content type and body for
-// one request.
+// mcp_http_response is the testable core without a token.
 fn mcp_http_response(req http.Request) http.Response {
+	return mcp_http_response_with(req, '')
+}
+
+// mcp_http_response_with is the testable core: status, content type and body
+// for one request, with the optional bearer token enforced.
+fn mcp_http_response_with(req http.Request, token string) http.Response {
 	if req.url.all_before('?') != mcp_http_path {
 		return mcp_http_error(.not_found, 'not found')
 	}
@@ -34,6 +47,12 @@ fn mcp_http_response(req http.Request) http.Response {
 	}
 	if !mcp_http_origin_ok(req.header.get(.origin) or { '' }) {
 		return mcp_http_error(.forbidden, 'origin not allowed')
+	}
+	if token != '' {
+		auth := req.header.get_custom('Authorization') or { '' }
+		if auth != 'Bearer ' + token {
+			return mcp_http_error(.unauthorized, 'missing or wrong bearer token')
+		}
 	}
 	protocol := req.header.get_custom('MCP-Protocol-Version') or { '' }
 	if !mcp_protocol_ok(protocol) {
@@ -113,16 +132,32 @@ fn mcp_protocol_ok(value string) bool {
 // mcp_http_cmd serves the MCP endpoint until the process is stopped.
 pub fn mcp_http_cmd(args []string) !int {
 	mut addr := '127.0.0.1:8080'
-	for arg in args {
+	mut token := os.getenv('VTOK_MCP_TOKEN')
+	mut i := 0
+	for i < args.len {
+		arg := args[i]
+		if arg == '--token' {
+			if i + 1 >= args.len {
+				eprintln('vtok mcp: --token needs a value')
+				return 2
+			}
+			i++
+			token = args[i]
+			i++
+			continue
+		}
 		if arg.starts_with('-') {
 			eprintln("vtok mcp: unknown option '${arg}'")
 			return 2
 		}
 		addr = arg
+		i++
 	}
 	mut server := &http.Server{
 		addr:    addr
-		handler: McpHttpHandler{}
+		handler: McpHttpHandler{
+			token: token
+		}
 	}
 	eprintln('vtok mcp: listening on http://${addr}${mcp_http_path}')
 	server.listen_and_serve()

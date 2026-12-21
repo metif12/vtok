@@ -14,6 +14,16 @@ enum GainMode {
 // max_history is the largest --history count accepted.
 const max_history = 200
 
+// token_estimator resolves the estimator: an explicit config value wins,
+// otherwise VTOK_TOKEN_ESTIMATOR decides, so every entry point agrees.
+fn token_estimator() stats.Estimator {
+	cfg := config.load()
+	if cfg.token_estimator != config.default_token_estimator {
+		return stats.estimator_from_name(cfg.token_estimator)
+	}
+	return stats.estimator_from_env()
+}
+
 // gain prints the savings dashboard.
 pub fn gain(args []string) !int {
 	mut mode := GainMode.summary
@@ -51,7 +61,7 @@ pub fn gain(args []string) !int {
 		i++
 	}
 	records := stats.load()
-	est := stats.estimator_from_name(config.load().token_estimator)
+	est := token_estimator()
 	match mode {
 		.summary { println(stats.render_summary_with(stats.summarize(records), est)) }
 		.graph { println(stats.render_graph(records)) }

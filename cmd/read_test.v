@@ -140,6 +140,7 @@ fn test_read_windows_long_plain_text() {
 	assert got.text.contains('line 199')
 	assert !got.text.contains('line 150')
 	assert got.text.contains('60 lines hidden')
+	assert got.text.contains('vtok read ${path} --full')
 }
 
 fn test_read_summarizes_python_bodies_away() {
