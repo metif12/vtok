@@ -1,5 +1,6 @@
 module cmd
 
+import cache
 import os
 import stats
 
@@ -58,6 +59,30 @@ fn test_run_command_records_stats() {
 		assert records[0].exit == 0
 		assert records[0].raw > 0
 		assert records[0].cwd != ''
+	})
+}
+
+fn test_run_outcome_reports_and_caches() {
+	with_isolated_stats(fn (dir string) {
+		assert dir != ''
+		os.mkdir_all(dir) or { panic(err) }
+		file := os.join_path(dir, 'long.txt')
+		mut body := ''
+		for i in 0 .. 200 {
+			body += 'line ${i}\n'
+		}
+		os.write_file(file, body) or { panic(err) }
+		// cat exists everywhere and prints the same bytes either way, so the
+		// outcome is platform independent.
+		outcome := run_outcome(['cat', file], RunOptions{})!
+		assert outcome.exit == 0
+		assert outcome.raw == body.len
+		assert outcome.out < outcome.raw
+		assert outcome.saved == outcome.raw - outcome.out
+		assert outcome.filter == 'cat'
+		assert outcome.cache != ''
+		assert outcome.text.contains('lines hidden')
+		assert (cache.read(outcome.cache) or { '' }) == body
 	})
 }
 

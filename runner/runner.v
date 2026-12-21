@@ -66,7 +66,8 @@ pub fn (c Capture) text() string {
 	}
 	mut out := c.head.clone()
 	hidden := c.total - c.head.len - c.tail.len
-	out << '... [${hidden} lines dropped by vtok: output exceeded the capture limit]'
+	noun := if hidden == 1 { 'line' } else { 'lines' }
+	out << '... [${hidden} ${noun} dropped by vtok: output exceeded the capture limit]'
 	out << c.tail
 	return out.join('\n')
 }

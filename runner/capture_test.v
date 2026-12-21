@@ -17,19 +17,18 @@ fn test_capture_drops_the_middle_not_the_ends() {
 	lines := text.split_into_lines()
 	assert lines[0] == 'one'
 	assert lines[lines.len - 1] == 'five'
-	assert text.contains('lines dropped by vtok')
+	assert text.contains('line dropped by vtok')
 	assert !text.contains('three')
 }
 
 fn test_capture_marker_counts_the_dropped_lines() {
 	mut c := new_capture(4, 4)
-	for i in 0 .. 20 {
-		c.add('line ${i}')
+	for line in ['a', 'b', 'c', 'd', 'e'] {
+		c.add(line)
 	}
-	text := c.text()
-	assert text.contains('lines dropped by vtok')
-	assert text.contains('line 0')
-	assert text.contains('line 19')
+	// head keeps a and b; the tail buffer trims to d and e, so exactly c is
+	// dropped and the marker says so in the singular.
+	assert c.text() == 'a\nb\n... [1 line dropped by vtok: output exceeded the capture limit]\nd\ne'
 }
 
 fn test_capture_one_huge_line_still_stays() {

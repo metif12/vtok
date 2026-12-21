@@ -88,6 +88,24 @@ fn test_mcp_run_command_tool() {
 	}
 }
 
+fn test_mcp_run_command_reports_failures_and_json() {
+	dir := mcp_test_data_dir('run_fail')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	$if windows {
+		failed := mcp_handle('{"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"run_command","arguments":{"command":["cmd","/c","exit 3"]}}}')
+		assert failed.contains('"isError":true')
+		env := mcp_handle('{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"run_command","arguments":{"command":["cmd","/c","echo hi"],"json":true}}}')
+		assert env.contains('saved')
+	} $else {
+		failed := mcp_handle('{"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"run_command","arguments":{"command":["sh","-c","exit 3"]}}}')
+		assert failed.contains('"isError":true')
+		env := mcp_handle('{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"run_command","arguments":{"command":["sh","-c","echo hi"],"json":true}}}')
+		assert env.contains('saved')
+	}
+}
+
 fn test_mcp_run_command_accepts_a_string() {
 	dir := mcp_test_data_dir('run_string')
 	defer {
