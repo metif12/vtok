@@ -6,6 +6,11 @@ import json2
 import os
 import stats
 
+// mcp_protocol_version is the MCP revision this server implements: the
+// JSON-RPC over stdio and Streamable HTTP basics with tools, resources and
+// prompts, as defined by the 2024-11-05 revision.
+pub const mcp_protocol_version = '2024-11-05'
+
 // McpServerInfo identifies this server in the initialize answer.
 struct McpServerInfo {
 	name    string
@@ -216,11 +221,20 @@ pub fn mcp_handle(line string) string {
 	}
 	req := root.as_map()
 	id := req['id'] or { json2.Any(json2.null) }
-	method := (req['method'] or { json2.Any('') }).str()
-	params := (req['params'] or { json2.Any(map[string]json2.Any{}) }).as_map()
-	if method.starts_with('notifications/') {
+	// A response (result or error, no method) is never answered, and a
+	// notification (no id) must not be answered either: JSON-RPC 2.0 forbids
+	// replies to both, and the HTTP transport turns that into 202 Accepted.
+	if 'method' !in req && ('result' in req || 'error' in req) {
 		return ''
 	}
+	method := (req['method'] or { json2.Any('') }).str()
+	if method == '' {
+		return mcp_error_line(id, -32600, 'Invalid Request')
+	}
+	if 'id' !in req {
+		return ''
+	}
+	params := (req['params'] or { json2.Any(map[string]json2.Any{}) }).as_map()
 	match method {
 		'initialize' {
 			return mcp_initialize(id, params)
@@ -364,13 +378,15 @@ fn mcp_error_line(id json2.Any, code int, message string) string {
 }
 
 fn mcp_initialize(id json2.Any, params map[string]json2.Any) string {
-	requested := (params['protocolVersion'] or { json2.Any('') }).str()
-	protocol := if requested != '' { requested } else { '2024-11-05' }
+	// The server answers with the revision it implements, whatever the client
+	// asked for: the MCP lifecycle spec requires that, so the client knows
+	// what it is talking to and can downgrade.
+	_ := params
 	return json2.encode(McpInitResponse{
 		jsonrpc: '2.0'
 		id:      id
 		result:  McpInitResult{
-			protocol_version: protocol
+			protocol_version: mcp_protocol_version
 			capabilities:     map[string]json2.Any{
 				'tools':     json2.Any(map[string]json2.Any{})
 				'resources': json2.Any(map[string]json2.Any{})

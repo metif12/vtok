@@ -15,7 +15,8 @@ fn mcp_test_data_dir(name string) string {
 
 fn test_mcp_initialize() {
 	got := mcp_handle('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}')
-	assert got.contains('"protocolVersion":"2025-06-18"')
+	// The server always answers with the revision it implements.
+	assert got.contains('"protocolVersion":"2024-11-05"')
 	assert got.contains('"tools"')
 	assert got.contains('"resources"')
 	assert got.contains('"prompts"')
@@ -25,6 +26,22 @@ fn test_mcp_initialize() {
 
 fn test_mcp_notification_has_no_response() {
 	assert mcp_handle('{"jsonrpc":"2.0","method":"notifications/initialized"}') == ''
+	// Any message without an id is a notification, even a known method.
+	assert mcp_handle('{"jsonrpc":"2.0","method":"ping"}') == ''
+	assert mcp_handle('{"jsonrpc":"2.0","method":"tools/list"}') == ''
+}
+
+fn test_mcp_response_is_never_answered() {
+	assert mcp_handle('{"jsonrpc":"2.0","id":1,"result":{}}') == ''
+	assert mcp_handle('{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"x"}}') == ''
+}
+
+fn test_mcp_invalid_request() {
+	got := mcp_handle('{"jsonrpc":"2.0","id":7}')
+	assert got.contains('-32600')
+	assert got.contains('Invalid Request')
+	scalar := mcp_handle('"just a string"')
+	assert scalar.contains('-32600')
 }
 
 fn test_mcp_tools_list() {

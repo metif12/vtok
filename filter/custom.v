@@ -56,10 +56,7 @@ fn custom_compress(raw string, spec config.CustomFilterSpec, cmd string) string 
 	mut neutrals := 0
 	for i, line in lines {
 		lower := line.to_lower()
-		if contains_any(lower, spec.drop) {
-			hidden++
-			continue
-		}
+		// keep wins over drop, as documented: a line with both is signal.
 		if contains_any(lower, spec.keep) {
 			if signals < max * 4 {
 				keep[i] = true
@@ -67,6 +64,10 @@ fn custom_compress(raw string, spec config.CustomFilterSpec, cmd string) string 
 			} else {
 				hidden++
 			}
+			continue
+		}
+		if contains_any(lower, spec.drop) {
+			hidden++
 			continue
 		}
 		if neutrals < max {

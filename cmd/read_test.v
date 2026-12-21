@@ -232,6 +232,30 @@ fn test_read_summarizes_java_bodies_away() {
 	assert got.text.len < source.len
 }
 
+fn test_read_ignores_braces_in_strings() {
+	dir := read_test_dir('brace_strings')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	path := os.join_path(dir, 'a.v')
+	source := [
+		'fn a() {',
+		"    println('{')",
+		'}',
+		'',
+		'fn b() {',
+		'    println("b")',
+		'    println("more b")',
+		'}',
+	].join('\n') + '\n'
+	os.write_file(path, source) or { panic(err) }
+
+	got := read_render([path])
+	assert got.code == 0
+	assert got.text.contains('fn b() {'), got.text
+	assert !got.text.contains('unclosed function')
+}
+
 fn test_read_minifies_json() {
 	dir := read_test_dir('json')
 	defer {

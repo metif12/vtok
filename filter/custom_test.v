@@ -138,6 +138,30 @@ fn test_custom_filter_stage_without_hidden_lines() {
 	assert got.text == 'red\ngreen\n'
 }
 
+fn test_custom_filter_keep_wins_over_drop() {
+	dir := custom_test_dir('keep_wins')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	config.save(config.Config{
+		custom_filters: [config.CustomFilterSpec{
+			name:     'both'
+			commands: ['both']
+			drop:     ['debug']
+			keep:     ['error']
+		}]
+	}) or { panic(err) }
+	mut raw := ''
+	for i in 0 .. 10 {
+		raw += 'debug line ${i}\n'
+	}
+	raw += 'error: debug info unavailable\n'
+	got := compress(['both'], raw)
+	assert got.applied
+	assert got.text.contains('error: debug info unavailable')
+	assert !got.text.contains('debug line 0')
+}
+
 fn test_custom_filter_never_grows() {
 	dir := custom_test_dir('nogrow')
 	defer {

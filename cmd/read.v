@@ -109,6 +109,48 @@ fn read_is_binary(content string) bool {
 	return false
 }
 
+// line_brace_delta returns the net brace change of one line, ignoring braces
+// inside string literals and line comments: `println('{')` must not open a
+// block that never closes.
+fn line_brace_delta(line string) int {
+	mut delta := 0
+	mut quote := u8(0)
+	mut escaped := false
+	mut i := 0
+	for i < line.len {
+		ch := line[i]
+		if escaped {
+			escaped = false
+			i++
+			continue
+		}
+		if quote != 0 {
+			if ch == `\\` {
+				escaped = true
+			} else if ch == quote {
+				quote = 0
+			}
+			i++
+			continue
+		}
+		if ch == `'` || ch == `"` || ch == 96 {
+			quote = ch
+			i++
+			continue
+		}
+		if ch == `/` && i + 1 < line.len && line[i + 1] == `/` {
+			break
+		}
+		if ch == `{` {
+			delta++
+		} else if ch == `}` {
+			delta--
+		}
+		i++
+	}
+	return delta
+}
+
 // read_is_fn_start reports whether a trimmed line opens a function.
 fn read_is_fn_start(line string) bool {
 	return line.starts_with('fn ') || line.starts_with('pub fn ')
@@ -127,7 +169,7 @@ fn read_summarize_v(content string) string {
 	mut total_omitted := 0
 	for line in lines {
 		if in_fn {
-			fn_depth += line.count('{') - line.count('}')
+			fn_depth += line_brace_delta(line)
 			omitted++
 			if fn_depth <= 0 {
 				in_fn = false
@@ -142,7 +184,7 @@ fn read_summarize_v(content string) string {
 		}
 		if pending_sig {
 			out << line
-			opens := line.count('{') - line.count('}')
+			opens := line_brace_delta(line)
 			if opens > 0 {
 				in_fn = true
 				fn_depth = opens
@@ -155,7 +197,7 @@ fn read_summarize_v(content string) string {
 		out << line
 		trimmed := line.trim_space()
 		if read_is_fn_start(trimmed) {
-			opens := line.count('{') - line.count('}')
+			opens := line_brace_delta(line)
 			if opens > 0 {
 				in_fn = true
 				fn_depth = opens
@@ -293,7 +335,7 @@ fn read_summarize_braces(content string) string {
 	mut total := 0
 	for line in lines {
 		if in_body {
-			depth += line.count('{') - line.count('}')
+			depth += line_brace_delta(line)
 			omitted++
 			if depth <= 0 {
 				in_body = false
@@ -308,7 +350,7 @@ fn read_summarize_braces(content string) string {
 		}
 		out << line
 		if read_is_brace_fn(line.trim_space()) {
-			opens := line.count('{') - line.count('}')
+			opens := line_brace_delta(line)
 			if opens > 0 {
 				in_body = true
 				depth = opens
