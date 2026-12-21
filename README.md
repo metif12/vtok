@@ -168,7 +168,7 @@ would not, so one shell hook works for any agent.
 | package managers | `npm` / `yarn` / `pnpm install`, `pip install`, `cargo install`, `dotnet restore`, `apt` / `brew install` |
 | structured output | `jq` (valid JSON is minified, losslessly) |
 | logs | `journalctl`, `dmesg`, `docker logs`, `kubectl logs` (duplicates collapse, debug chatter drops, errors stay) |
-| filesystem / search | `ls`, `grep` / `rg`, `cat` / `head` / `tail` |
+| filesystem / search | `ls` / `dir`, `grep` / `rg`, `cat` / `head` / `tail` |
 
 Everything else passes through, then the generic fallback compresses long
 output: it strips ANSI codes and progress rewrites, collapses repeated lines
@@ -181,7 +181,7 @@ Some commands do not exist as executables on every platform (Windows has no
 `cat`, `head`, `tail`, `ls`, `grep` or `wc`). When the executable is missing,
 vtok runs its own V implementation of the command in-process instead:
 
-`cat find grep head ls sort tail tree wc`
+`cat dir find grep head ls sort tail tree wc`
 
 - The real executable always wins when it exists: `vtok ls` runs GNU `ls` on
   Linux. `vtok --builtin <tool> ...` forces vtok's implementation.

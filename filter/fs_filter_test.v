@@ -139,7 +139,8 @@ fn test_fs_filters_accept_crlf() {
 fn test_fs_filters_match_argv() {
 	assert LsFilter{}.matches(['ls'])
 	assert LsFilter{}.matches(['C:\\bin\\ls.exe', '-R'])
-	assert !LsFilter{}.matches(['dir'])
+	assert LsFilter{}.matches(['dir'])
+	assert !LsFilter{}.matches(['echo'])
 	assert SearchFilter{ name: 'grep' }.matches(['grep', '-rn', 'fn '])
 	assert SearchFilter{ name: 'rg' }.matches(['rg.exe', 'pattern'])
 	assert !SearchFilter{ name: 'grep' }.matches(['rg'])

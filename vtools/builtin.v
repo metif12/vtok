@@ -14,6 +14,7 @@ pub type ToolFn = fn (args []string) ToolResult
 pub fn tools() map[string]ToolFn {
 	return {
 		'cat':  cat
+		'dir':  ls
 		'find': find
 		'grep': grep
 		'head': head

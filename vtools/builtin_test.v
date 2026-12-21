@@ -2,7 +2,7 @@ module vtools
 
 fn test_registry_has_every_tool() {
 	names := tool_names()
-	for name in ['cat', 'find', 'grep', 'head', 'ls', 'sort', 'tail', 'tree', 'wc'] {
+	for name in ['cat', 'dir', 'find', 'grep', 'head', 'ls', 'sort', 'tail', 'tree', 'wc'] {
 		assert name in names, '${name} missing from the builtin registry'
 	}
 }

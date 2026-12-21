@@ -29,9 +29,13 @@ pub fn (f LsFilter) label() string {
 	return 'ls'
 }
 
-// matches reports whether argv is `ls`.
+// matches reports whether argv is `ls` or its GNU variant `dir`.
 pub fn (f LsFilter) matches(argv []string) bool {
-	return argv.len >= 1 && command_name(argv) == 'ls'
+	if argv.len == 0 {
+		return false
+	}
+	name := command_name(argv)
+	return name == 'ls' || name == 'dir'
 }
 
 // compress renders entries as a tree; long listing columns are dropped.
