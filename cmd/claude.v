@@ -53,19 +53,35 @@ fn claude_hook_answer(input string) string {
 // hook_claude serves `vtok hook claude`: read one event from stdin and print
 // the answer, or nothing.
 pub fn hook_claude() !int {
+	if os.is_atty(0) != 0 {
+		eprintln('vtok hook claude: expects the hook event JSON on stdin')
+		return 2
+	}
 	input := os.get_raw_stdin().bytestr()
 	print(claude_hook_answer(input))
 	return 0
 }
 
-// claude_hook_installed reports whether any PreToolUse handler already runs vtok.
+// claude_hook_installed reports whether any PreToolUse handler already runs
+// `vtok hook claude`, in shell form or exec form.
 fn claude_hook_installed(groups []json2.Any) bool {
 	for group in groups {
 		handlers := (group.as_map()['hooks'] or { json2.Any([]json2.Any{}) }).as_array()
 		for handler in handlers {
-			command := (handler.as_map()['command'] or { json2.Any('') }).str()
-			if command.contains('vtok') {
+			h := handler.as_map()
+			command := (h['command'] or { json2.Any('') }).str()
+			if command.contains('vtok hook claude') {
 				return true
+			}
+			if command == 'vtok' {
+				args := (h['args'] or { json2.Any([]json2.Any{}) }).as_array()
+				mut words := []string{}
+				for arg in args {
+					words << arg.str()
+				}
+				if 'hook' in words && 'claude' in words {
+					return true
+				}
 			}
 		}
 	}
@@ -79,7 +95,11 @@ pub fn claude_settings_merge(existing string) ?string {
 	mut root := map[string]json2.Any{}
 	if existing.trim_space() != '' {
 		decoded := json2.decode[json2.Any](existing) or { return none }
-		root = decoded.as_map()
+		if decoded is map[string]json2.Any {
+			root = decoded.as_map()
+		} else {
+			return none
+		}
 	}
 	mut hooks := map[string]json2.Any{}
 	if value := root['hooks'] {

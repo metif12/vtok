@@ -57,6 +57,8 @@ fn test_mcp_http_origin_and_protocol_helpers() {
 	assert mcp_http_origin_ok('http://127.0.0.1:8080')
 	assert mcp_http_origin_ok('http://[::1]:8080')
 	assert !mcp_http_origin_ok('https://evil.example')
+	assert !mcp_http_origin_ok('http://localhost.evil.com')
+	assert !mcp_http_origin_ok('http://127.0.0.1.evil.com')
 	assert mcp_protocol_ok('')
 	assert mcp_protocol_ok('2025-06-18')
 	assert !mcp_protocol_ok('latest')

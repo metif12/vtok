@@ -63,6 +63,19 @@ fn test_claude_settings_merge_rejects_bad_shapes() {
 	if _ := claude_settings_merge('{"hooks":{"PreToolUse":{}}}') {
 		assert false, 'a non-array PreToolUse value must be rejected'
 	}
+	if _ := claude_settings_merge('[1,2]') {
+		assert false, 'a non-object root must be rejected'
+	}
+}
+
+fn test_claude_settings_merge_keeps_unrelated_vtok_hooks() {
+	existing := '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"vtok gain"}]}]}}'
+	merged := claude_settings_merge(existing) or { panic('merge') }
+	assert merged.contains('vtok gain')
+	assert merged.contains('"hook"')
+	assert merged.contains('"claude"')
+	again := claude_settings_merge(merged) or { panic('merge') }
+	assert again.split('vtok').len - 1 == 2
 }
 
 fn test_claude_settings_merge_keeps_other_pre_tool_use_groups() {

@@ -119,6 +119,25 @@ fn test_custom_filter_tail_stage() {
 	assert !got.text.contains('row 17')
 }
 
+fn test_custom_filter_stage_without_hidden_lines() {
+	dir := custom_test_dir('stage_nohide')
+	defer {
+		os.rmdir_all(dir) or {}
+	}
+	config.save(config.Config{
+		custom_filters: [config.CustomFilterSpec{
+			name:       'ansi-only'
+			commands:   ['ansionly']
+			strip_ansi: true
+		}]
+	}) or { panic(err) }
+	raw := '\x1b[31mred\x1b[0m\n\x1b[32mgreen\x1b[0m\n'
+	got := compress(['ansionly'], raw)
+	assert got.applied
+	assert !got.text.contains('\x1b')
+	assert got.text == 'red\ngreen\n'
+}
+
 fn test_custom_filter_never_grows() {
 	dir := custom_test_dir('nogrow')
 	defer {

@@ -98,12 +98,16 @@ fn custom_compress(raw string, spec config.CustomFilterSpec, cmd string) string 
 		}
 		out = cut.clone()
 	}
-	if hidden == 0 {
-		return raw
+	// A stage can shrink the text without hiding a line (ANSI stripping, line
+	// cutting), so the size guard decides, not the hidden count.
+	if hidden > 0 {
+		noun := if hidden == 1 { 'line' } else { 'lines' }
+		out << '[vtok] ${hidden} ${noun} hidden; vtok bypass ${cmd} for full output'
 	}
-	noun := if hidden == 1 { 'line' } else { 'lines' }
-	out << '[vtok] ${hidden} ${noun} hidden; vtok bypass ${cmd} for full output'
-	result := out.join('\n')
+	mut result := out.join('\n')
+	if raw.ends_with('\n') {
+		result += '\n'
+	}
 	if result.len >= raw.len {
 		return raw
 	}

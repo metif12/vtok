@@ -81,7 +81,13 @@ fn mcp_http_origin_ok(origin string) bool {
 		return true
 	}
 	rest := origin.all_after('://').to_lower()
-	return rest.starts_with('127.0.0.1') || rest.starts_with('localhost') || rest.starts_with('[::1]')
+	authority := rest.all_before('/')
+	host := if authority.starts_with('[') {
+		authority.all_before(']') + ']'
+	} else {
+		authority.all_before(':')
+	}
+	return host == '127.0.0.1' || host == 'localhost' || host == '[::1]'
 }
 
 // mcp_protocol_ok accepts an absent version or a YYYY-MM-DD one. The server
