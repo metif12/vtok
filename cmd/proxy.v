@@ -38,7 +38,10 @@ pub fn proxy_cmd(args []string) !int {
 				value := args[i]
 				match arg {
 					'--port' {
-						opts.port = value.int()
+						opts.port = discover_count(value) or {
+							eprintln("vtok proxy: invalid port '${value}'")
+							return 2
+						}
 						if opts.port <= 0 || opts.port > 65535 {
 							eprintln("vtok proxy: invalid port '${value}'")
 							return 2
@@ -48,8 +51,7 @@ pub fn proxy_cmd(args []string) !int {
 						opts.upstream = value.trim_right('/')
 					}
 					else {
-						opts.compress_history = value.int()
-						if opts.compress_history < 0 {
+						opts.compress_history = discover_count(value) or {
 							eprintln("vtok proxy: invalid count '${value}'")
 							return 2
 						}
@@ -147,7 +149,9 @@ fn proxy_text_response(status int, message string) http.Response {
 		header: header
 		body:   message
 	})
-	resp.status_code = status
+	// set_status fills the reason phrase too; a bare status_code would send
+	// "502 OK".
+	resp.set_status(http.status_from_int(status))
 	return resp
 }
 
